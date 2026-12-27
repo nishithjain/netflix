@@ -1,0 +1,53 @@
+# =============================================================================
+# SamsungTV — Samsung Tizen web application
+# PRESERVE: config.xml, index.html, icon.png, assets/, css/, js/, scripts/,
+# docs/, .project, .tproject, tests/e2e/specs/, playwright.config.js,
+# package.json, package-lock.json, *.ps1 at project root
+# =============================================================================
+
+# --- Tizen build & package outputs ---
+.buildResult/
+.package/
+.settings/
+.manifest.tmp
+*.wgt
+author-signature.xml
+signature1.xml
+
+# --- Deploy / device logs ---
+samsungtv-log-*.txt
+*.dlog
+
+# --- Playwright e2e ---
+tests/e2e/node_modules/
+tests/e2e/test-results/
+tests/e2e/screenshots/
+tests/e2e/playwright-report/
+tests/e2e/blob-report/
+tests/e2e/playwright/.cache/
+playwright-report/
+test-results/
+blob-report/
+
+# --- Node ---
+node_modules/
+npm-debug.log*
+
+# --- Secrets (certificates used for TV signing — never commit) ---
+*.p12
+*.pfx
+profiles.xml
+tizen-security-profiles.xml
+
+# --- IDE / OS ---
+.idea/
+*.iml
+.vscode/
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# --- Temp ---
+*.log
+*.tmp
+*.bak

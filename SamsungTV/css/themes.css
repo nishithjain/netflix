@@ -1,0 +1,28 @@
+:root {
+  --tv-overscan: clamp(36px, 3vw, 56px);
+  --tv-accent: #e50914;
+  --tv-accent-glow: rgba(229, 9, 20, 0.45);
+  --tv-bg: #0a0a0d;
+  --tv-bg-elevated: #141418;
+  --tv-text: #ffffff;
+  --tv-text-muted: rgba(255, 255, 255, 0.72);
+  --tv-focus: #2e9bff;
+  --tv-focus-ring: 0 0 0 3px rgba(46, 155, 255, 0.55);
+  --tv-radius: 14px;
+  --tv-font: "Segoe UI", "Samsung Sharp Sans", system-ui, sans-serif;
+  --design-w: 1920;
+  --design-h: 1080;
+}
+
+html[data-theme="nothing"] {
+  --tv-accent: #e11d24;
+  --tv-bg: #06080b;
+  --tv-bg-elevated: #0c0f14;
+}
+
+html[data-theme="light"] {
+  --tv-bg: #f4f4f6;
+  --tv-bg-elevated: #ffffff;
+  --tv-text: #121212;
+  --tv-text-muted: rgba(0, 0, 0, 0.65);
+}

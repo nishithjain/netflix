@@ -1,0 +1,96 @@
+{
+  "hero": {
+    "id": "demo-hero-1",
+    "title": "Midnight Signal",
+    "type": "movie",
+    "year": 2024,
+    "rating": "TV-MA",
+    "description": "A cybersecurity analyst uncovers a broadcast that only appears on smart TVs after midnight.",
+    "poster": "https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/fm6KqXpk3M2HVvehwCrBSSBaO0V.jpg",
+    "streamUrl": "https://www.w3schools.com/html/mov_bbb.mp4",
+    "streamType": "mp4"
+  },
+  "rows": [
+    {
+      "id": "trending",
+      "title": "Trending Now",
+      "items": [
+        {
+          "id": "m-001",
+          "title": "Big Buck Bunny",
+          "type": "movie",
+          "year": 2008,
+          "poster": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/440px-Big_buck_bunny_poster_big.jpg",
+          "backdrop": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/1280px-Big_buck_bunny_poster_big.jpg",
+          "description": "A giant rabbit with a heart bigger than himself.",
+          "streamUrl": "https://www.w3schools.com/html/mov_bbb.mp4",
+          "streamType": "mp4"
+        },
+        {
+          "id": "m-002",
+          "title": "Elephant Dream",
+          "type": "movie",
+          "year": 2006,
+          "poster": "https://upload.wikimedia.org/wikipedia/en/thumb/e/e8/Elephants_Dream_cover.jpg/440px-Elephants_Dream_cover.jpg",
+          "description": "A surreal mechanical world.",
+          "streamUrl": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+          "streamType": "mp4"
+        },
+        {
+          "id": "s-001",
+          "title": "Neon Harbor",
+          "type": "series",
+          "year": 2023,
+          "poster": "https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+          "description": "Dockworkers and hackers collide in a near-future port city.",
+          "seasons": [
+            {
+              "id": 1,
+              "name": "Season 1",
+              "episodes": [
+                {
+                  "id": "s1e1",
+                  "title": "Pilot",
+                  "episode": 1,
+                  "duration": 2700,
+                  "description": "A shipment arrives with no manifest.",
+                  "streamUrl": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+                  "streamType": "mp4"
+                },
+                {
+                  "id": "s1e2",
+                  "title": "Dead Freight",
+                  "episode": 2,
+                  "duration": 2620,
+                  "description": "The harbor goes dark.",
+                  "streamUrl": "https://www.w3schools.com/html/mov_bbb.mp4",
+                  "streamType": "mp4"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "m-003",
+          "title": "Sintel",
+          "type": "movie",
+          "year": 2010,
+          "poster": "https://upload.wikimedia.org/wikipedia/en/thumb/7/70/Sintel_poster.jpg/440px-Sintel_poster.jpg",
+          "streamUrl": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+          "streamType": "mp4"
+        }
+      ]
+    },
+    {
+      "id": "movies",
+      "title": "Movies",
+      "items": []
+    },
+    {
+      "id": "series",
+      "title": "Series",
+      "items": []
+    }
+  ]
+}

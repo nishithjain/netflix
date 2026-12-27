@@ -1,0 +1,139 @@
+# =============================================================================
+# NetFlix workspace (C:\Personal\NetFlix)
+# Parent repository — SamsungTV lives here; Catflix/ and Netmirror/ are nested
+# Git repositories with their own .gitignore files. Rules below apply when
+# committing from the workspace root (e.g. SamsungTV + shared tooling).
+# =============================================================================
+
+# --- Nested repository metadata (do not commit nested .git directories) ---
+Catflix/.git/
+Netmirror/.git/
+
+# --- Workspace misc ---
+dir.txt
+*.stackdump
+
+# =============================================================================
+# SamsungTV (Tizen) — also see SamsungTV/.gitignore
+# =============================================================================
+SamsungTV/.buildResult/
+SamsungTV/.package/
+SamsungTV/.settings/
+SamsungTV/.manifest.tmp
+SamsungTV/*.wgt
+SamsungTV/author-signature.xml
+SamsungTV/signature1.xml
+SamsungTV/samsungtv-log-*.txt
+
+# Playwright / Node (SamsungTV e2e)
+SamsungTV/tests/e2e/node_modules/
+SamsungTV/tests/e2e/test-results/
+SamsungTV/tests/e2e/screenshots/
+SamsungTV/tests/e2e/playwright-report/
+SamsungTV/tests/e2e/blob-report/
+SamsungTV/tests/e2e/playwright/.cache/
+
+# =============================================================================
+# Cross-project build outputs (if ever tracked from root)
+# =============================================================================
+Catflix/**/build/
+Catflix/.gradle/
+Catflix/local.properties
+Netmirror/build/
+Netmirror/dist/
+Netmirror/.build-tools/
+Netmirror/*.apk
+Netmirror/*.apks
+Netmirror/*.aab
+Netmirror/Netmirror.zip
+
+# =============================================================================
+# Security & secrets (workspace-wide)
+# =============================================================================
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pem
+*.key
+!**/debug.keystore.example
+keystore.properties
+signing.properties
+**/tizen-security-profiles.xml
+.env
+.env.*
+!.env.example
+*credentials*.json
+*secrets*.json
+*.session
+*.token
+
+# =============================================================================
+# OS — Windows / macOS / Linux
+# =============================================================================
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+
+# =============================================================================
+# IDEs — Android Studio / IntelliJ / VS Code / Cursor
+# =============================================================================
+.idea/
+!.idea/codeStyles/
+!.idea/runConfigurations/
+!.idea/inspectionProfiles/
+*.iml
+*.ipr
+*.iws
+.vscode/
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/settings.json.example
+.cursor/projects/
+.cursor/terminals/
+*.swp
+*.swo
+*.sublime-workspace
+*.sublime-project
+
+# =============================================================================
+# Languages & tooling caches
+# =============================================================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.pnpm-store/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+.Python
+venv/
+.venv/
+*.class
+hs_err_pid*
+replay_pid*
+
+# Logs & temp
+*.log
+*.tmp
+*.temp
+*.bak
+*.old
+.cache/

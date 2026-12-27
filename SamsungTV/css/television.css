@@ -1,0 +1,29 @@
+/* TV-specific density and overscan helpers */
+@media (min-width: 1280px) {
+  .poster-card {
+    width: 220px;
+  }
+
+  .poster-img {
+    width: 220px;
+    height: 330px;
+  }
+}
+
+.season-tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+
+.season-tab {
+  min-width: 120px;
+}
+
+.empty-state {
+  padding: 48px 12px;
+  text-align: center;
+  color: var(--tv-text-muted);
+  font-size: 20px;
+}
