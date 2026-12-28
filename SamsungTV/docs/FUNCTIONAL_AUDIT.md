@@ -34,7 +34,7 @@
 
 | Layer | NetMirror | SamsungTV |
 |-------|-----------|-------------|
-| **Catalog** | HTML trays on `net89.cc` / SPA fetch | Demo JSON; optional HTML scrape |
+| **Catalog** | Live: external site after handoff to `net77.cc`; demo: local JSON | Demo JSON; optional HTML scrape |
 | **Authorization** | `verify2.php` + cookies on origin | Not same-origin → **no supported authorized API** in standalone app without proxy/WebView |
 | **Playback** | `playlist.php` JSON (`sources`, `tracks`) | Demo direct MP4 URLs; remote HTML guess |
 

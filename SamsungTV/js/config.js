@@ -11,6 +11,8 @@
     /** Tizen TV minimum assumed when model is unknown (documented in README). */
     TIZEN_MIN_VERSION: '6.0',
     START_FILE: "assets/start.json",
+    /** Packaged default when prefs and start.json omit a site (Live root, path `/`). */
+    DEFAULT_LIVE_SITE: 'https://net77.cc',
     SEEK_STEP_SEC: 10,
     PROGRESS_SAVE_INTERVAL_MS: 8000,
     RESUME_MIN_SEC: 5,
@@ -49,21 +51,6 @@
     CONTENT_SOURCE: {
       DEMO: 'demo',
       LIBRARY: 'library'
-    },
-    /**
-     * Controlled Live entry experiment (Android reference). Set enabled to false to
-     * restore packaged assets/start.json Live URL (site + path).
-     */
-    LIVE_ENTRY_EXPERIMENT: {
-      enabled: true,
-      label: 'Experimental Live entry (Android reference)',
-      site: 'https://net77.cc',
-      path: '/',
-      ignoreContentOrigin: true,
-      restoreReference: {
-        site: 'https://net89.cc',
-        path: '/mobile/home?app=1'
-      }
     }
   };
 })(typeof window !== 'undefined' ? window : this);

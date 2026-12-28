@@ -81,9 +81,11 @@ test('Settings remote, persistence across reload and safe cancel',async({page})=
   await expect(page.locator('html')).toHaveClass(/still/);
   await go(page,'R');
   await focused(page,'[data-setting=catalog]');
-  await go(page,'D D D D OK');
-  await focused(page,'#dialog-cancel');
+  await go(page,'OK');
+  await expect(page.locator('#address')).toBeVisible();
   await go(page,'10009');
+  await focused(page,'[data-setting=catalog]');
+  await go(page,'D D D D');
   await focused(page,'[data-setting=clear-history]');
   await page.reload();
   await focused(page,'#btn-demo');

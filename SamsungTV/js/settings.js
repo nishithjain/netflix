@@ -36,19 +36,14 @@
       '</div><div><h2>Sources</h2>' + row('refresh','Refresh catalog',cat.name) +
       (TV.Start.mode === 'demo' ? row('sources','Change source') + row('catalog','Connect a catalog','HTTPS') +
       (S.feed() ? row('forget','Forget catalog address') : '') : '') +
-      (TV.Start.site ? row('origin','Website address',p.contentOrigin || TV.Start.site) + row('live','Open NetMirror Live') +
+      (TV.Start.site ? row('live-website','Website address', TV.VerificationService.getLiveEntryDisplay()) +
+      row('live','Open NetMirror Live') +
       (S.getLiveDiagnosticSession() ? row('live-diag','Last Live diagnostics','View report') : '') : '') +
       '<h2>Privacy</h2>' + row('clear-continue','Clear Continue watching') + row('clear-history','Clear history') +
       row('clear-search','Clear recent searches') + '</div></div><p class="footnote">NetMirror TV ' + TV.Config.APP_VERSION +
       ' · ' + (TV.TizenBridge.isAvPlaySupported() ? 'AVPlay + HTML5' : 'HTML5') + ' · ' +
       (cat.demo ? 'Demo titles use sample clips. ' : '') + (TV.Start.site ? TV.Authentication.getStatusLabel() : 'Playback data stays on this device.') +
-      '</p>' +
-      (TV.VerificationService && TV.VerificationService.isLiveEntryExperiment() ?
-        '<p class="footnote live-experiment-note">' + TV.VerificationService.getLiveEntryLabel() +
-        ' — Live opens ' + (function () {
-          try { return TV.VerificationService.getContentEntryUrl(); } catch (_) { return 'configured entry'; }
-        })() + '. Set Config.LIVE_ENTRY_EXPERIMENT.enabled to false to restore assets/start.json.</p>' : '') +
-      '</div>';
+      '</p></div>';
   }
   TV.Settings = { render: render, change: change, loadAndApply: apply };
 })(window.NetMirrorTV);

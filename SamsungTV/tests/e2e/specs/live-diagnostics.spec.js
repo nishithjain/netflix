@@ -63,16 +63,23 @@ test('Offline gate blocks launch and records error', async ({ page, context }) =
   expect(names).not.toContain('LIVE_CONFIRMATION_ACCEPTED');
 });
 
-test('Invalid saved origin shows toast and diagnostic error', async ({ page }) => {
+test('Saved website address overrides packaged default for Live', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('nmtv_prefs', JSON.stringify({ contentOrigin: 'https://user@bad.example/' }));
+    localStorage.setItem('nmtv_prefs', JSON.stringify({ liveWebsiteOrigin: 'https://example.com' }));
   });
   await openLauncher(page);
-  await page.evaluate(() => { window.NetMirrorTV.Config.LIVE_ENTRY_EXPERIMENT.enabled = false; });
   await page.locator('#btn-live').click();
-  await expect(page.locator('#global-toast')).toContainText('HTTPS');
-  const session = await page.evaluate(() => JSON.parse(localStorage.getItem('nmtv_live_diag')));
-  expect(session.events.some((e) => e.name === 'LIVE_NAVIGATION_ERROR')).toBeTruthy();
+  await page.locator('#dialog-confirm').click();
+  const log = await page.evaluate(() => window.__nmtvReadReplaceLog());
+  expect(log[0]).toBe('https://example.com/');
+});
+
+test('Restore default uses packaged start.json site when pref is empty', async ({ page }) => {
+  await openLauncher(page);
+  await page.locator('#btn-live').click();
+  await page.locator('#dialog-confirm').click();
+  const log = await page.evaluate(() => window.__nmtvReadReplaceLog());
+  expect(log[0]).toBe('https://net77.cc/');
 });
 
 test('Diagnostics survive reload and open from splash', async ({ page }) => {

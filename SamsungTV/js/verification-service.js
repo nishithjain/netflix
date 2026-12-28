@@ -2,30 +2,27 @@
   'use strict';
   // This is a document handoff. The widget has no authority to verify a site user.
   TV.VerificationService = {
-    isLiveEntryExperiment: function () {
-      var exp = TV.Config && TV.Config.LIVE_ENTRY_EXPERIMENT;
-      return !!(exp && exp.enabled && exp.site);
-    },
-    getLiveEntryLabel: function () {
-      var exp = TV.Config && TV.Config.LIVE_ENTRY_EXPERIMENT;
-      return exp && exp.enabled && exp.label ? String(exp.label) : '';
-    },
-    liveEntrySource: function () {
-      var exp = TV.Config && TV.Config.LIVE_ENTRY_EXPERIMENT;
-      if (exp && exp.enabled && exp.site) {
-        return { site: exp.site, path: exp.path || '/', experimental: true };
-      }
+    getDefaultLiveSite: function () {
       var s = TV.Start || {};
-      return { site: s.site, path: s.path || '/', experimental: false };
+      if (s.site) return s.site;
+      return (TV.Config && TV.Config.DEFAULT_LIVE_SITE) || 'https://net77.cc';
+    },
+    getConfiguredLiveSite: function () {
+      var saved = TV.Storage.getPrefs().liveWebsiteOrigin;
+      if (saved) return saved;
+      return this.getDefaultLiveSite();
+    },
+    getLiveEntryDisplay: function () {
+      try {
+        return this.getContentEntryUrl();
+      } catch (_) {
+        return this.getConfiguredLiveSite().replace(/\/?$/, '/') ;
+      }
     },
     getContentEntryUrl: function () {
-      var src = this.liveEntrySource();
-      if (!src.site) return '';
-      var exp = TV.Config && TV.Config.LIVE_ENTRY_EXPERIMENT;
-      var originInput = (src.experimental && exp && exp.ignoreContentOrigin) ?
-        src.site : (TV.Storage.getPrefs().contentOrigin || src.site);
-      var origin = TV.NetMirrorClient.publicAddress(originInput, true);
-      var u = new URL(src.path || '/', origin);
+      var origin = TV.NetMirrorClient.publicAddress(this.getConfiguredLiveSite(), true);
+      var path = (TV.Start && TV.Start.path) || '/';
+      var u = new URL(path, origin);
       if (u.origin !== origin || u.username || u.password) throw new Error('Invalid site address.');
       return u.href;
     },

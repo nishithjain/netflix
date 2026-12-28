@@ -74,18 +74,6 @@
     $('btn-catalog').hidden = false;
     $('btn-catalog').textContent = S.feed() ? 'Open my catalog' : 'Connect catalog';
     $('btn-live-diag').hidden = !TV.LiveDiagnostics.getLastSession();
-    var expNote = $('live-experiment-note');
-    if (expNote) {
-      if (Verify.isLiveEntryExperiment()) {
-        expNote.hidden = false;
-        expNote.textContent = Verify.getLiveEntryLabel() + ' — entry ' + (function () {
-          try { return Verify.getContentEntryUrl(); } catch (_) { return 'unavailable'; }
-        })();
-      } else {
-        expNote.hidden = true;
-        expNote.textContent = '';
-      }
-    }
     N.setFocus($(S.feed() ? 'btn-catalog' : 'btn-demo'));
   }
   function showLiveDiagnosticReport() {
@@ -93,18 +81,14 @@
     ask('Last Live diagnostics', report, 'Done', '', function () {});
   }
   function sourceHint(id) {
-    $('source-hint').textContent = id === 'btn-live' ?
-      (Verify.isLiveEntryExperiment() ?
-        Verify.getLiveEntryLabel() + '. Opens the external site root; sign-in and playback are handled there.' :
-        'Opens an external website. Sign-in and playback are handled there.') :
+    $('source-hint').textContent = id === 'btn-live' ? 'Opens the external website. Sign-in and playback are handled there.' :
       id === 'btn-catalog' ? 'Browse an authorized catalog from your own HTTPS address.' :
       'Explore the TV controls with demo titles and a short sample clip.';
   }
   function live() {
     var diag = TV.LiveDiagnostics;
     diag.beginSession();
-    diag.record('LIVE_REQUESTED', Verify.isLiveEntryExperiment() ?
-      { message: Verify.getLiveEntryLabel() } : {});
+    diag.record('LIVE_REQUESTED', {});
     var url;
     try {
       url = Verify.getContentEntryUrl();
@@ -117,7 +101,7 @@
         message: err && err.message ? err.message : String(err)
       });
       TV.ErrorHandler.notify(err, 'live.url_resolve');
-      toast('Check the HTTPS address in Settings.');
+      toast('Could not resolve the Live website address.');
       return;
     }
     if (!url) {
@@ -135,11 +119,7 @@
       toast('Reconnect to the internet to open the website.');
       return;
     }
-    var confirmBody = host + ' will handle sign-in and playback. Reopen this app to return to your local library.';
-    if (Verify.isLiveEntryExperiment()) {
-      confirmBody = '[' + Verify.getLiveEntryLabel() + ']\n' + url + '\n\n' + confirmBody;
-    }
-    ask('Open the external site?', confirmBody,
+    ask('Open the external site?', host + ' will handle sign-in and playback. Reopen this app to return to your local library.',
       'Open site','Stay',function (yes) {
         if (!yes) return;
         diag.record('LIVE_CONFIRMATION_ACCEPTED', { targetHostname: host });
@@ -261,12 +241,16 @@
   }
   function edit(kind, value) {
     editor = {kind:kind, shift:false, prev:N.stamp(N.curFocus)};
-    $('editor').innerHTML = '<div class="panel edit-panel"><h2>' + (kind === 'catalog' ? 'Connect a catalog' : 'Website address') +
-      '</h2><p id="editor-note">' + (kind === 'catalog' ? 'Enter a public HTTPS catalog URL. Use only content you are authorized to play.' :
-      'Enter the HTTPS origin only. The site manages sign-in.') + '</p>' +
+    var isLive = kind === 'live-website';
+    $('editor').innerHTML = '<div class="panel edit-panel"><h2>' + (isLive ? 'Website address' : 'Connect a catalog') +
+      '</h2><p id="editor-note">' + (isLive ?
+      'Enter the HTTPS website root for NetMirror Live. Sign-in stays on that site.' :
+      'Enter a public HTTPS catalog URL. Use only content you are authorized to play.') + '</p>' +
       '<input class="field" data-focusable id="address" aria-label="HTTPS address" maxlength="500" spellcheck="false" autocomplete="off">' +
       '<div id="editor-keys">' + V.keyboard(true,false) + '</div><div class="actions">' +
-      V.btn('save',kind === 'catalog' ? 'Connect' : 'Save','btn light') + V.btn('cancel','Cancel') + '</div></div>';
+      V.btn('save', isLive ? 'Save' : 'Connect', 'btn light') +
+      (isLive ? V.btn('restore-default', 'Restore Default') : '') +
+      V.btn('cancel','Cancel') + '</div></div>';
     $('address').value = value || 'https://';
     show('editor',true);
     N.setFocus(first('#editor [data-char]'));
@@ -278,15 +262,31 @@
     editor = null;
   }
   function submit() {
+    if (!editor) return;
     var type = editor.kind, url;
-    try { url = TV.NetMirrorClient.publicAddress($('address').value,type === 'origin'); }
-    catch (_) {
-      $('editor-note').textContent = 'Use HTTPS without a password, query or fragment.' + (type === 'origin' ? ' Omit the path.' : '');
+    try {
+      url = TV.NetMirrorClient.publicAddress($('address').value, type === 'live-website');
+    } catch (_) {
+      $('editor-note').textContent = type === 'live-website' ?
+        'Use a public HTTPS origin without a password, query, path or fragment.' :
+        'Use HTTPS without a password, query or fragment.';
       return;
     }
     closeEdit();
-    if (type === 'catalog') openSource(url);
-    else { S.updatePrefs({contentOrigin:url}); render(true); }
+    if (type === 'live-website') {
+      S.updatePrefs({ liveWebsiteOrigin: url });
+      toast('Website address saved');
+      if (route && route.name === 'settings') render(true);
+      return;
+    }
+    openSource(url);
+  }
+  function restoreLiveWebsiteDefault() {
+    if (!editor || editor.kind !== 'live-website') return;
+    S.updatePrefs({ liveWebsiteOrigin: '' });
+    closeEdit();
+    toast('Default website address restored');
+    if (route && route.name === 'settings') render(true);
   }
   function searchInput() {
     route.query = $('search-input').value.slice(0,80);
@@ -310,7 +310,9 @@
   }
   function setting(k) {
     if (k === 'sources') return launcher();
-    if (k === 'origin') return edit(k, S.getPrefs().contentOrigin || TV.Start.site);
+    if (k === 'live-website') {
+      return edit('live-website', Verify.getConfiguredLiveSite().replace(/\/?$/, '/'));
+    }
     if (k === 'catalog') return edit(k, S.feed());
     if (k === 'live') return live();
     if (k === 'live-diag') return showLiveDiagnosticReport();
@@ -405,6 +407,7 @@
         break;
       case 'space': case 'type': case 'shift': case 'clear': case 'erase': case 'recent': editText(action,data); break;
       case 'save': submit(); break;
+      case 'restore-default': restoreLiveWebsiteDefault(); break;
       case 'cancel': closeEdit(); break;
     }
   }

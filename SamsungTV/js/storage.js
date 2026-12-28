@@ -3,7 +3,7 @@
   var K = TV.Config.STORAGE_KEYS;
   var suffix = '', memory = Object.create(null);
   var defaults = {
-    theme: 'default', contentOrigin: '', playerFitMode: 'fit', lastLaunchMode: 'prompt',
+    theme: 'default', contentOrigin: '', liveWebsiteOrigin: '', playerFitMode: 'fit', lastLaunchMode: 'prompt',
     quality: 'auto', captions: false, autoNext: false, reduceMotion: false, demoSource: 'local'
   };
   function read(key, fallback) {

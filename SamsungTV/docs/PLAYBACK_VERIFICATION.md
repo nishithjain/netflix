@@ -22,7 +22,7 @@ Run: `cd tests/e2e && npm test`
 |------------|--------|
 | AVPlay HLS | `webapis.avplay` — `js/avplay.js`; not available in desktop Chrome |
 | Hardware media keys | `tizen.tvinputdevice` — `remote.js` |
-| NetMirror Live streaming | Full navigation to `{origin}/mobile/home?app=1`; site player + `verify2.php` |
+| NetMirror Live streaming | Full navigation to configured Live root (`liveWebsiteOrigin` pref or `assets/start.json` default `https://net77.cc/`); site handles SSO, verify, and player |
 | Authorized `playlist.php` in shell player | **Not supported** without same-origin document |
 | DRM / Widevine streams | Platform policy — not bypassed |
 

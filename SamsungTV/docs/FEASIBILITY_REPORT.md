@@ -8,7 +8,7 @@
 
 | Step | Mechanism | Source |
 |------|-----------|--------|
-| Host UI | `WebView` loads `https://net89.cc/mobile/home?app=1` (or mirror) | `NMUpdateManager.java` home URL; React Native WebView |
+| Host UI | Tizen Live handoff loads `https://net77.cc/` (`assets/start.json`); Android uses `net77`/`net11` + `mobiledetect` | `NMUpdateManager.java` home URL; React Native WebView |
 | Enhancement | After `onPageFinished`, native code calls `UIEnhancer.inject(webView)` → `enhancer.js` + TV scripts | `NMDownloadManager.java` ~1851; `assets/enhancer.js` |
 | Catalog | HTML trays (`.tray-container`), SPA `fetch` of `/mobile/home`, `/mobile/movies`, etc. | `enhancer.js` `navigateSectionSpa`, `fetch(targetUrl)` ~14119 |
 | Playback | Same-origin `fetch` to `/mobile/playlist.php?id=…` → JSON `sources` / `tracks` | `enhancer.js` `loadEpisodeOptionsAndStreams` ~7471 |
@@ -95,7 +95,7 @@ Verification fallback uses **external browser** (`openVerificationInBrowser`) �
 
 | Mode | Purpose | Auth / playback |
 |------|---------|------------------|
-| **NetMirror Live** | Production streaming | `window.location` → `{origin}/mobile/home?app=1` — site handles verify + player (same as loading URL in WebView without inject). |
+| **NetMirror Live** | Production streaming | `window.location` → `https://net77.cc/` (packaged `site` + `path` `/`) — site handles redirect, SSO, verify, and player. |
 | **Developer demo** | UI/player QA only | Bundled `catalog.json`; labeled **DEMO**; not live integration. |
 
 Optional future (requires NetMirror project support): TV-hosted `enhancer.js` served from `net89.cc` for `?app=1&tv=samsung` without injection.

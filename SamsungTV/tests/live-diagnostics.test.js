@@ -58,17 +58,15 @@ function run() {
   ]);
 
   const TV = sandbox.window.NetMirrorTV;
-  TV.Start = { site: 'https://net89.cc', path: '/mobile/home?app=1' };
-  TV.Storage.updatePrefs({ contentOrigin: '' });
+  TV.Start = { site: 'https://net77.cc', path: '/' };
 
   const url = TV.VerificationService.getContentEntryUrl();
   assert.equal(url, 'https://net77.cc/');
-  assert.equal(TV.VerificationService.isLiveEntryExperiment(), true);
 
-  TV.Config.LIVE_ENTRY_EXPERIMENT.enabled = false;
-  const legacyUrl = TV.VerificationService.getContentEntryUrl();
-  assert.equal(legacyUrl, 'https://net89.cc/mobile/home?app=1');
-  TV.Config.LIVE_ENTRY_EXPERIMENT.enabled = true;
+  TV.Storage.updatePrefs({ liveWebsiteOrigin: 'https://net89.cc' });
+  assert.equal(TV.VerificationService.getContentEntryUrl(), 'https://net89.cc/');
+  TV.Storage.updatePrefs({ liveWebsiteOrigin: '' });
+  assert.equal(TV.VerificationService.getContentEntryUrl(), 'https://net77.cc/');
 
   TV.LiveDiagnostics.beginSession();
   TV.LiveDiagnostics.record('LIVE_REQUESTED', {});
@@ -98,16 +96,14 @@ function run() {
   const restored = reloaded.window.NetMirrorTV.LiveDiagnostics.getLastSession();
   assert.equal(restored.summary.resolvedUrl, url);
 
-  TV.Config.LIVE_ENTRY_EXPERIMENT.enabled = false;
   try {
-    TV.Storage.updatePrefs({ contentOrigin: 'https://user@evil.test/' });
+    TV.Storage.updatePrefs({ liveWebsiteOrigin: 'https://user@evil.test/' });
     TV.VerificationService.getContentEntryUrl();
     assert.fail('expected invalid origin');
   } catch (err) {
     assert.match(err.message, /HTTPS/i);
   }
-  TV.Storage.updatePrefs({ contentOrigin: '' });
-  TV.Config.LIVE_ENTRY_EXPERIMENT.enabled = true;
+  TV.Storage.updatePrefs({ liveWebsiteOrigin: '' });
 
   sandbox.navigator.onLine = false;
   try {
