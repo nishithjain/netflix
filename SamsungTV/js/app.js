@@ -216,7 +216,8 @@
             message: err && err.message ? err.message : String(err)
           });
           TV.ErrorHandler.notify(err, 'live.launch');
-          toast('Could not open the website on this device.');
+          toast(err && err.code === 'blocked-navigation' ?
+            'This address is blocked.' : 'Could not open the website on this device.');
         }
       },true);
   }
@@ -515,6 +516,7 @@
     Bridge.scaleViewport(C.DESIGN_WIDTH,C.DESIGN_HEIGHT);
     Bridge.installLifecycle();
     TV.Settings.loadAndApply();
+    if (TV.NavigationPolicy) TV.NavigationPolicy.installPopupGuard();
     TV.Remote.init();
     Player.bindUi();
     document.addEventListener('click',click);

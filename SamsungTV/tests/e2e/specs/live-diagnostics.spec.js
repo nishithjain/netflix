@@ -63,6 +63,19 @@ test('Offline gate blocks launch and records error', async ({ page, context }) =
   expect(names).not.toContain('LIVE_CONFIRMATION_ACCEPTED');
 });
 
+test('Advertisement host is not opened from Live', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('nmtv_prefs', JSON.stringify({ liveWebsiteOrigin: 'https://1xbet.com' }));
+  });
+  await openLauncher(page);
+  await page.locator('#btn-live').click();
+  await page.locator('#dialog-confirm').click();
+  await expect(page.locator('#global-toast')).toContainText('blocked');
+  expect(await page.evaluate(() => window.__nmtvReadReplaceLog().length)).toBe(0);
+  const session = await page.evaluate(() => JSON.parse(localStorage.getItem('nmtv_live_diag')));
+  expect(session.events.map((e) => e.name)).toContain('LIVE_NAVIGATION_ERROR');
+});
+
 test('Saved website address overrides packaged default for Live', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('nmtv_prefs', JSON.stringify({ liveWebsiteOrigin: 'https://example.com' }));

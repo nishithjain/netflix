@@ -32,6 +32,7 @@
       if (!url || navigator.onLine === false) {
         throw new Error('The site needs an internet connection.');
       }
+      if (TV.NavigationPolicy) TV.NavigationPolicy.assertLaunchAllowed(url);
       var host = '';
       try { host = new URL(url).hostname; } catch (_) { /* validated above */ }
       diag.writePreNavigationSummary({

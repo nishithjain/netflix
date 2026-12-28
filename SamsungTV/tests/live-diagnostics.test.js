@@ -54,6 +54,7 @@ function run() {
     'js/storage.js',
     'js/netmirror-client.js',
     'js/live-diagnostics.js',
+    'js/navigation-policy.js',
     'js/verification-service.js'
   ]);
 
@@ -103,6 +104,20 @@ function run() {
   } catch (err) {
     assert.match(err.message, /HTTPS/i);
   }
+  TV.Storage.updatePrefs({ liveWebsiteOrigin: '' });
+
+  TV.Storage.updatePrefs({ liveWebsiteOrigin: 'https://ads.1xbet.com' });
+  TV.LiveDiagnostics.beginSession();
+  try {
+    TV.VerificationService.launchLiveApplication();
+    assert.fail('expected advertisement host to be blocked');
+  } catch (err) {
+    assert.equal(err.code, 'blocked-navigation');
+  }
+  assert.equal(replaceCalls.length, 1);
+  assert.equal(TV.NavigationPolicy.decide('https://1xbet.com.evil.test/').action, 'allow');
+  assert.equal(TV.NavigationPolicy.decide('https://not1xbet.com/').action, 'allow');
+  assert.equal(TV.NavigationPolicy.decide('javascript:alert(1)').action, 'block');
   TV.Storage.updatePrefs({ liveWebsiteOrigin: '' });
 
   sandbox.navigator.onLine = false;

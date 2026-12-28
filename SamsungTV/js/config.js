@@ -52,6 +52,16 @@
     CONTENT_SOURCE: {
       DEMO: 'demo',
       LIBRARY: 'library'
+    },
+    /**
+     * Hosts the widget itself must not navigate to. Matching is the full hostname
+     * or a dot-bounded subdomain, never a substring of the URL.
+     * Only destinations identified as advertisement sites belong here.
+     */
+    AD_PROTECTION: {
+      enabled: true,
+      debug: false,
+      blockedHosts: ['1xbet.com']
     }
   };
 })(typeof window !== 'undefined' ? window : this);
