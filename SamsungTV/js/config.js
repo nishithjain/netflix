@@ -34,6 +34,7 @@
       STOP: 413,
       FF: 417,
       RW: 412,
+      MENU: 18,
       MEDIA_PLAY: 415,
       MEDIA_PAUSE: 19
     },

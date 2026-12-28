@@ -37,7 +37,7 @@ button[hidden],[hidden],.hidden { display:none!important; }
 button.nm-tv-focus,.field.nm-tv-focus,#player-progress.nm-tv-focus {
   box-shadow:0 0 0 4px #090b11,0 0 0 9px var(--ring); z-index:2;
 }
-button.glass.nm-tv-focus,.circle.nm-tv-focus,.key.nm-tv-focus,.setting.nm-tv-focus,
+button.glass.nm-tv-focus,.circle.nm-tv-focus,.key.nm-tv-focus,.setting.nm-tv-focus,.options-item.nm-tv-focus,
 .tv-nav-btn.nm-tv-focus,.chip.nm-tv-focus,.player-options button.nm-tv-focus { color:#0e121a; background:#fff; }
 button.light.nm-tv-focus,button.play-main.nm-tv-focus { background:var(--red); color:white; }
 .splash,.overlay { position:absolute; left:0; top:0; display:flex; align-items:center; justify-content:center; width:100%; height:100%; }
@@ -50,6 +50,12 @@ button.light.nm-tv-focus,button.play-main.nm-tv-focus { background:var(--red); c
 .launch-options .btn { margin-right:25px; }
 #source-hint { margin:40px 0 0 4px; color:#e4e5ec; font-size:24px; }
 .overlay { background:rgba(3,5,10,.86); z-index:12; }
+#options-menu { z-index:14; justify-content:flex-end; align-items:flex-start; padding:72px 64px; background:rgba(3,5,10,.72); }
+.options-panel { display:flex; flex-direction:column; min-width:420px; max-width:520px; }
+.options-item { display:flex; align-items:center; margin:0 0 14px; padding:22px 30px; min-height:72px; font-size:30px; font-weight:600;
+  text-align:left; color:var(--text); background:var(--soft); border:2px solid transparent; border-radius:var(--curve); }
+.options-item.nm-tv-focus { border-color:#fff; }
+.options-settings .options-gear { width:34px; height:34px; margin-right:16px; flex-shrink:0; }
 .panel { padding:56px; background:var(--panel); border-radius:28px; width:850px; border:1px solid #ffffff29; box-shadow:0 30px 120px #0009; }
 .panel h2 { font-size:42px; margin-bottom:17px; }
 .panel p { font-size:27px; margin-bottom:42px; line-height:1.48; overflow-wrap:anywhere; }

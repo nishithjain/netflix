@@ -20,6 +20,7 @@
       try {
         var dev = tizen.tvinputdevice;
         var keys = [
+          'Menu',
           'MediaPlay',
           'MediaPause',
           'MediaPlayPause',

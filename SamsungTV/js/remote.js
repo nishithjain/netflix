@@ -1,16 +1,25 @@
 (function (TV) {
   'use strict';
   var N = TV.Navigation;
-  var keyNames = {8:'Backspace',13:'Enter',27:'Escape',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',
+  var keyNames = {8:'Backspace',13:'Enter',18:'Menu',27:'Escape',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',
     40:'ArrowDown',10009:'Back',415:'MediaPlay',19:'MediaPause',10252:'MediaPlayPause',
     417:'MediaFastForward',412:'MediaRewind',413:'MediaStop'};
   function keydown(e) {
     var key = keyNames[e.keyCode] || e.key;
     if (e.isComposing) return;
+    var menuKey = key === 'Menu' || e.keyCode === 18;
+    if (menuKey) {
+      e.preventDefault();
+      if (!e.repeat) TV.App.toggleOptionsMenu();
+      return;
+    }
     var back = ['Escape','Back','GoBack','BrowserBack','Backspace'].indexOf(key) >= 0;
-    var ok = key === 'Enter' || key === 'Select';
     var target = e.target;
     var input = target && target.tagName === 'INPUT';
+    var rootId = N.root().id;
+    var spaceActivate = key === ' ' && !input && N.curFocus && N.curFocus.matches('[data-focusable]') &&
+      !N.curFocus.hasAttribute('data-char') && rootId !== 'screen-player';
+    var ok = key === 'Enter' || key === 'Select' || spaceActivate;
     if (input && key === 'Backspace' && target.value) return;
     var arrow = /^Arrow/.test(key);
     if (input && (key === 'ArrowLeft' || key === 'ArrowRight') && target.value) return;
@@ -30,6 +39,14 @@
   TV.Remote = {
     init:function () {
       TV.TizenBridge.registerRemoteKeys();
+      if (TV.TizenBridge.isTizen()) {
+        document.addEventListener('tizenhwkey', function (e) {
+          if (e.keyName === 'menu') {
+            e.preventDefault();
+            TV.App.toggleOptionsMenu();
+          }
+        });
+      }
       document.addEventListener('keydown',keydown,true);
       document.addEventListener('focusin', function (e) {
         if (e.target.matches('[data-focusable]') && e.target !== N.curFocus) N.setFocus(e.target);
