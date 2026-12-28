@@ -6,16 +6,17 @@ Use this source tree for future edits. The archive folder is named `SamsungTV`. 
 
 ### Tizen Studio Problems panel
 
-JavaScript validation in Tizen Studio uses **JSHint** with legacy defaults (required block braces, no modern syntax in tests). This repo ships project-level IDE settings:
+Tizen Studio does **not** read `.jshintrc` or `.jshintignore`. JSHint and CSSLint options live in the **workspace** preference store (this machine: `C:\Users\nrajanna\workspace`):
 
-| File | Purpose |
-|------|---------|
-| `.jshintrc` | ECMAScript 11, browser/Tizen globals, `curly: false` to match the app’s brace style |
-| `.jshintignore` | Excludes `tests/`, `scripts/`, `.buildResult/` from JSHint |
-| `.settings/.jsdtscope` | JSDT source exclusion for the same non-widget paths |
-| `.settings/org.eclipse.wst.css.core.prefs` | CSS3 profile; ignore unknown properties/values (custom properties, Grid, `object-fit`) |
+| Workspace file | What it changes |
+|----------------|-----------------|
+| `.metadata/.plugins/org.eclipse.core.runtime/.settings/org.tizen.web.jshint.prefs` | `curly=false`, `esversion=11`, exclude `tests` and `*.spec.js` / `*.test.js` |
+| `.../org.tizen.web.csslint.prefs` | Turn off `known_properties` and `empty_rules` (validator does not know custom properties, Grid, or `object-fit`) |
+| `.../org.tizen.web.webwidget.Validator.prefs` | Same folder/file exclusions for the web-widget checker |
 
-After pulling changes, use **Project → Clean…** on `SamsungTVFixed`, or close and re-import the project. Playwright specs under `tests/e2e/` are not part of the WGT; they remain runnable via `cd tests/e2e && npx playwright test`.
+`.jshintrc` is only for `npx jshint`. The Eclipse WST CSS validator is disabled for this project in `.settings/org.eclipse.wst.validation.prefs` because it cannot parse `var(--token)` and then reports false `Expected RBRACE` errors. JSDT exclusions are in `.settings/.jsdtscope`.
+
+These preferences belong to the Tizen Studio workspace, not to a particular project entry. After importing `SamsungTV` again, run **Project → Clean** on that imported project. The folder’s `.project` name is still `SamsungTVFixed`, so a fresh import uses that name. Playwright is unchanged: `cd tests/e2e && npx playwright test`.
 
 ## Run on the Windows laptop
 
