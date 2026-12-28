@@ -1,4 +1,4 @@
-﻿# SamsungTVFixed installer. Keep this file in the project folder beside build.ps1.
+﻿# SamsungTV installer. Keep this file in the project folder beside build.ps1.
 # -SkipBuild reuses .buildResult and signs a new WGT.
 # -UseExistingPackage installs the single WGT already there, without signing it again.
 param(

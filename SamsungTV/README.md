@@ -1,8 +1,8 @@
 # NetMirror TV for Samsung Tizen
 
-Version 1.3.0 · web widget · minimum Tizen 6.0 · Tizen Studio project `SamsungTVFixed`
+Version 1.3.0 · web widget · minimum Tizen 6.0 · Tizen Studio project `SamsungTV`
 
-Use this source tree for future edits. The archive folder is named `SamsungTV`. Its IDE name and application ID match the project that already launched on the Samsung 10.0 emulator. Keep a backup of the earlier project. Only one project named `SamsungTVFixed` can be imported into a single Tizen Studio workspace. PowerShell can work directly from the new folder with no import.
+Use this source tree for future edits. Import the folder `SamsungTV`. The IDE project name in `.project` is `SamsungTV`. The installed application ID remains `N8tMirr0r1.SamsungTVFixed` and the package ID remains `N8tMirr0r1`, which is the identity already installed on the Samsung TV emulator. Do not create a second copy of the project.
 
 ### Tizen Studio Problems panel
 
@@ -16,7 +16,7 @@ Tizen Studio does **not** read `.jshintrc` or `.jshintignore`. JSHint and CSSLin
 
 `.jshintrc` is only for `npx jshint`. The Eclipse WST CSS validator is disabled for this project in `.settings/org.eclipse.wst.validation.prefs` because it cannot parse `var(--token)` and then reports false `Expected RBRACE` errors. JSDT exclusions are in `.settings/.jsdtscope`.
 
-These preferences belong to the Tizen Studio workspace, not to a particular project entry. After importing `SamsungTV` again, run **Project → Clean** on that imported project. The folder’s `.project` name is still `SamsungTVFixed`, so a fresh import uses that name. Playwright is unchanged: `cd tests/e2e && npx playwright test`.
+These preferences belong to the Tizen Studio workspace, not to the deleted project entry. Import this folder, then run **Project → Clean**. Playwright is unchanged: `cd tests/e2e && npx playwright test`. Setup and emulator notes are in `docs/TIZEN_STUDIO_SETUP.md` and `docs/TROUBLESHOOTING.md`.
 
 ## Run on the Windows laptop
 
