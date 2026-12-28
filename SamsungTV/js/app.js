@@ -1,605 +1,382 @@
-(function (global) {
+(function (TV) {
   'use strict';
-
-  var C = global.NetMirrorTV.Config;
-  var Nav = global.NetMirrorTV.Navigation;
-  var Remote = global.NetMirrorTV.Remote;
-  var Player = global.NetMirrorTV.Player;
-  var Storage = global.NetMirrorTV.Storage;
-  var Content = global.NetMirrorTV.ContentProvider;
-  var Settings = global.NetMirrorTV.Settings;
-  var Bridge = global.NetMirrorTV.TizenBridge;
-  var Verify = global.NetMirrorTV.VerificationService;
-
-  var routeStack = [];
-  var currentRoute = 'home';
-  var catalog = null;
-  var selectedItem = null;
-  var dialogResolve = null;
-
-  function $(id) { return document.getElementById(id); }
-
-  var App = {
-    init: function () {
-      var self = this;
-      Bridge.scaleViewport(C.DESIGN_WIDTH, C.DESIGN_HEIGHT);
-      Bridge.installLifecycle();
-      Settings.loadAndApply();
-
-      Remote.handlers.onBack = function () { self.handleBack(); };
-      Remote.handlers.onMedia = function (e) { Player.handleMediaKey(e); };
-      Remote.init();
-      Player.bindUi();
-      this.bindTopBar();
-      this.bindDialog();
-      this.bindPosterFallback();
-      this.bindSplash();
-
-      global.NetMirrorTV.ErrorHandler.onError(function (err, ctx) {
-        if (ctx === 'catalog') self.showOffline();
-      });
-
-      window.addEventListener('online', function () { self.hideOffline(); });
-      window.addEventListener('offline', function () { self.showOffline(); });
-
-      requestAnimationFrame(function () { Nav.focusFirst(); });
-    },
-
-    bindSplash: function () {
-      var self = this;
-      $('btn-live').addEventListener('click', function () {
-        Verify.launchLiveApplication();
-      });
-      $('btn-demo').addEventListener('click', function () {
-        self.enterDemoShell();
-      });
-    },
-
-    enterDemoShell: function () {
-      var self = this;
-      $('splash-loader').classList.remove('hidden');
-      var splashStart = Date.now();
-      Content.loadCatalog()
-        .then(function (cat) {
-          catalog = cat;
-          var delay = Math.max(0, C.SPLASH_MIN_MS - (Date.now() - splashStart));
-          setTimeout(function () { self.finishBoot(); }, delay);
-        })
-        .catch(function () {
-          setTimeout(function () {
-            self.finishBoot();
-            self.showError('Could not load demo catalog');
-          }, C.SPLASH_MIN_MS);
-        });
-    },
-
-    finishBoot: function () {
-      $('screen-splash').classList.remove('screen-active');
-      $('screen-splash').classList.add('hidden');
-      $('app-shell').classList.remove('hidden');
-      if (!Bridge.getNetworkConnected()) this.showOffline();
-      this.updateContentBanner();
-      this.navigate('home', { replace: true });
-    },
-
-    updateContentBanner: function () {
-      var el = $('content-source-banner');
-      if (!el) return;
-      var meta = Content.getMeta();
-      var auth = global.NetMirrorTV.Authentication.getStatusLabel();
-      el.textContent = 'Shell: ' + (meta.note || 'developer demo') + ' | ' +
-        global.NetMirrorTV.Authentication.getStatusLabel();
-      el.classList.remove('hidden');
-    },
-
-    bindTopBar: function () {
-      var self = this;
-      $('nm-tv-topbar').addEventListener('click', function (e) {
-        var btn = e.target.closest('[data-nav]');
-        if (!btn) return;
-        self.navigate(btn.getAttribute('data-nav'));
-      });
-    },
-
-    bindPosterFallback: function () {
-      var fallback = C.POSTER_FALLBACK;
-      document.getElementById('app-scale').addEventListener('error', function (e) {
-        var img = e.target;
-        if (!img || !img.classList) return;
-        if (!img.classList.contains('poster-img') && !img.classList.contains('detail-poster')) return;
-        if (img.dataset.fallbackApplied) return;
-        img.dataset.fallbackApplied = '1';
-        img.src = fallback;
-      }, true);
-    },
-
-    bindDialog: function () {
-      var self = this;
-      $('dialog-confirm').addEventListener('click', function () {
-        self.closeDialog(true);
-      });
-      $('dialog-cancel').addEventListener('click', function () {
-        self.closeDialog(false);
-      });
-    },
-
-    navigate: function (route, opts) {
-      opts = opts || {};
-      route = route || 'home';
-      if (!opts.replace && currentRoute !== route) {
-        Nav.rememberScroll('screen-' + currentRoute);
-        routeStack.push({ route: currentRoute, focus: Nav.curFocus });
+  var C = TV.Config, V = TV.Views, S = TV.Storage, P = TV.ContentProvider, N = TV.Navigation;
+  var Player = TV.Player, Bridge = TV.TizenBridge, Verify = TV.VerificationService;
+  var $ = function (id) { return document.getElementById(id); };
+  var route, stack = [], dialog = null, editor = null, busyCancel, toastTimer, playFocus;
+  var first = function (sel) { return document.querySelector(sel); };
+  function show(id, open) { $(id).classList.toggle('hidden', !open); }
+  function toast(text) {
+    clearTimeout(toastTimer);
+    $('global-toast').textContent = text;
+    show('global-toast',true);
+    toastTimer = setTimeout(function () { show('global-toast',false); },3100);
+  }
+  function busy(label, cancel) {
+    busyCancel = cancel;
+    show('busy',!!label);
+    if (label) $('loading-label').textContent = label;
+  }
+  function ask(title, message, yes, no, fn, safe) {
+    dialog = { callback:fn, previous:N.stamp(N.curFocus) };
+    $('dialog-title').textContent = title;
+    $('dialog-message').textContent = message;
+    $('dialog-confirm').textContent = yes;
+    $('dialog-cancel').hidden = !no;
+    $('dialog-cancel').textContent = no;
+    $('dialog-overlay').classList.toggle('reading',!no);
+    $('dialog-message').scrollTop = 0;
+    show('dialog-overlay',true);
+    N.setFocus($(safe ? 'dialog-cancel' : 'dialog-confirm'));
+  }
+  function answer(value) {
+    if (!dialog) return;
+    var state = dialog;
+    dialog = null;
+    show('dialog-overlay',false);
+    N.restore(state.previous);
+    state.callback(value);
+  }
+  function exit() {
+    ask('Exit NetMirror TV?', 'You can come back to your list on this device.', 'Exit','Stay',function (yes) {
+      if (yes) {
+        if (Bridge.isTizen()) Bridge.exitApp();
+        else launcher();
       }
-
-      currentRoute = route;
-      this.setActiveNav(route);
-      this.renderRoute(route);
-      this.showScreen(route);
-
-      requestAnimationFrame(function () {
-        Nav.restoreScroll('screen-' + route);
-        App.refocus();
+    },true);
+  }
+  function boot() {
+    busy('Opening NetMirror');
+    TV.NetMirrorClient.readJSON(C.START_FILE).then(function (settings) {
+      if (!settings || ['demo','package'].indexOf(settings.mode) < 0) throw new Error('Invalid source configuration.');
+      TV.Start = settings;
+      busy();
+      if (settings.mode === 'package') openSource('package');
+      else launcher();
+    }).catch(function () {
+      busy();
+      ask('Cannot open the app','Check the installed source configuration.','Retry','Exit',function (yes) {
+        if (yes) boot(); else Bridge.exitApp();
       });
-    },
-
-    setActiveNav: function (route) {
-      document.querySelectorAll('.tv-nav-btn').forEach(function (btn) {
-        btn.classList.toggle('active', btn.getAttribute('data-nav') === route);
-      });
-    },
-
-    showScreen: function (route) {
-      var map = {
-        home: 'screen-home',
-        movies: 'screen-movies',
-        series: 'screen-series',
-        search: 'screen-search',
-        detail: 'screen-detail',
-        seasons: 'screen-seasons',
-        mylist: 'screen-mylist',
-        continue: 'screen-continue',
-        settings: 'screen-settings',
-        error: 'screen-error',
-        offline: 'screen-offline'
-      };
-      document.querySelectorAll('.main-viewport > .screen').forEach(function (el) {
-        el.hidden = true;
-      });
-      var id = map[route] || map.home;
-      var screen = $(id);
-      if (screen) screen.hidden = false;
-    },
-
-    renderRoute: function (route) {
-      switch (route) {
-        case 'home':
-          this.renderHome($('screen-home'));
-          break;
-        case 'movies':
-          this.renderCategory($('screen-movies'), 'movies');
-          break;
-        case 'series':
-          this.renderCategory($('screen-series'), 'series');
-          break;
-        case 'search':
-          this.renderSearch($('screen-search'));
-          break;
-        case 'detail':
-          this.renderDetail($('screen-detail'), selectedItem);
-          break;
-        case 'seasons':
-          this.renderSeasons($('screen-seasons'), selectedItem);
-          break;
-        case 'mylist':
-          this.renderMyList($('screen-mylist'));
-          break;
-        case 'continue':
-          this.renderContinue($('screen-continue'));
-          break;
-        case 'settings':
-          Settings.render($('screen-settings'));
-          break;
-        default:
-          this.renderHome($('screen-home'));
-      }
-    },
-
-    renderHome: function (el) {
-      if (!catalog) return;
-      var hero = catalog.hero;
-      var rows = catalog.rows || [];
-      el.innerHTML =
-        this.heroHtml(hero) +
-        rows.map(function (row) { return App.rowHtml(row); }).join('');
-      this.bindItemClicks(el);
-    },
-
-    renderCategory: function (el, type) {
-      if (!catalog) return;
-      var row = (catalog.rows || []).find(function (r) { return r.id === type; });
-      el.innerHTML = '<h1 class="row-title">' + (type === 'movies' ? 'Movies' : 'Series') + '</h1>' +
-        (row ? this.rowHtml(row) : '<p class="empty-state">Nothing here yet.</p>');
-      this.bindItemClicks(el);
-    },
-
-    heroHtml: function (hero) {
-      if (!hero) return '';
-      var bg = hero.backdrop || hero.poster || '';
-      return '<section class="hero">' +
-        '<div class="hero-bg" style="background-image:url(\'' + bg + '\')"></div>' +
-        '<div class="hero-content">' +
-        '<h1 class="hero-title">' + this.esc(hero.title) + '</h1>' +
-        '<p class="hero-meta">' + (hero.year || '') + ' · ' + (hero.rating || '') + '</p>' +
-        '<p class="hero-desc detail-desc">' + this.esc(hero.description || '') + '</p>' +
-        '<div class="hero-actions">' +
-        '<button class="btn btn-primary" data-focusable data-action="play" data-id="' + hero.id + '">▶ Play</button>' +
-        '<button class="btn btn-secondary" data-focusable data-action="detail" data-id="' + hero.id + '">Details</button>' +
-        '</div></div></section>';
-    },
-
-    rowHtml: function (row) {
-      var items = row.items || [];
-      if (!items.length) return '';
-      return '<section class="content-row"><h2 class="row-title">' + this.esc(row.title) + '</h2>' +
-        '<div class="row-scroller">' +
-        items.map(function (item) {
-          return '<button type="button" class="poster-card" data-focusable data-id="' + item.id + '">' +
-            '<img class="poster-img" src="' + (item.poster || C.POSTER_FALLBACK) + '" alt="" loading="lazy" referrerpolicy="no-referrer"/>' +
-            '<p class="poster-title">' + App.esc(item.title) + '</p></button>';
-        }).join('') +
-        '</div></section>';
-    },
-
-    renderDetail: function (el, item) {
-      if (!item) {
-        el.innerHTML = '<p class="empty-state">Select a title.</p>';
-        return;
-      }
-      var inList = Storage.getMyList().some(function (x) { return x.id === item.id; });
-      el.innerHTML =
-        '<div class="detail-layout">' +
-        '<img class="detail-poster" src="' + (item.poster || C.POSTER_FALLBACK) + '" alt="" referrerpolicy="no-referrer"/>' +
-        '<div><h1 class="detail-title">' + this.esc(item.title) + '</h1>' +
-        '<p class="detail-desc">' + this.esc(item.description || '') + '</p>' +
-        '<div class="detail-actions">' +
-        (item.type === 'series'
-          ? '<button class="btn btn-primary" data-focusable data-action="seasons" data-id="' + item.id + '">Episodes</button>'
-          : '<button class="btn btn-primary" data-focusable data-action="play" data-id="' + item.id + '">▶ Play</button>') +
-        '<button class="btn btn-secondary" data-focusable data-action="mylist" data-id="' + item.id + '">' +
-        (inList ? '✓ In My List' : '+ My List') + '</button>' +
-        '</div></div></div>';
-      this.bindItemClicks(el);
-    },
-
-    renderSeasons: function (el, item) {
-      if (!item || !item.seasons) {
-        el.innerHTML = '<p class="empty-state">No seasons.</p>';
-        return;
-      }
-      var season = item.seasons[0];
-      el.innerHTML =
-        '<h1 class="detail-title">' + this.esc(item.title) + '</h1>' +
-        '<div class="season-tabs" id="season-tabs"></div>' +
-        '<div id="episode-host" class="episode-grid"></div>';
-      var tabs = el.querySelector('#season-tabs');
-      item.seasons.forEach(function (s, idx) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn btn-secondary season-tab' + (idx === 0 ? ' active' : '');
-        b.textContent = s.name || ('Season ' + s.id);
-        b.setAttribute('data-focusable', 'true');
-        b.setAttribute('data-season-idx', String(idx));
-        tabs.appendChild(b);
-      });
-      this.renderEpisodes(el.querySelector('#episode-host'), season);
-      var self = this;
-      tabs.addEventListener('click', function (e) {
-        var t = e.target.closest('[data-season-idx]');
-        if (!t) return;
-        tabs.querySelectorAll('.season-tab').forEach(function (x) { x.classList.remove('active'); });
-        t.classList.add('active');
-        var idx = parseInt(t.getAttribute('data-season-idx'), 10);
-        self.renderEpisodes(el.querySelector('#episode-host'), item.seasons[idx]);
-        self.bindItemClicks(el);
-        self.refocus();
-      });
-      this.bindItemClicks(el);
-    },
-
-    renderEpisodes: function (host, season) {
-      host.innerHTML = (season.episodes || []).map(function (ep) {
-        return '<button type="button" class="episode-card" data-focusable data-action="play-ep" data-ep-id="' +
-          ep.id + '"><strong>E' + ep.episode + '</strong> — ' + App.esc(ep.title) +
-          '<p class="detail-desc">' + App.esc(ep.description || '') + '</p></button>';
-      }).join('');
-    },
-
-    renderSearch: function (el) {
-      el.innerHTML =
-        '<h1 class="row-title">Search</h1>' +
-        '<div class="search-field-wrap">' +
-        '<input id="search-input" class="search-input" type="search" placeholder="Search movies and series" />' +
-        '</div>' +
-        '<div id="search-results" class="row-scroller" style="flex-wrap:wrap;max-height:720px"></div>';
-      var input = el.querySelector('#search-input');
-      var results = el.querySelector('#search-results');
-      var debounce;
-      input.addEventListener('input', function () {
-        clearTimeout(debounce);
-        debounce = setTimeout(function () {
-          Content.search(input.value).then(function (items) {
-            results.innerHTML = items.map(function (item) {
-              return '<button type="button" class="poster-card" data-focusable data-id="' + item.id + '">' +
-                '<img class="poster-img" src="' + (item.poster || C.POSTER_FALLBACK) + '" alt="" referrerpolicy="no-referrer"/>' +
-                '<p class="poster-title">' + App.esc(item.title) + '</p></button>';
-            }).join('');
-            App.bindItemClicks(el);
-          });
-        }, 280);
-      });
-      this.bindItemClicks(el);
-    },
-
-    renderMyList: function (el) {
-      var items = Storage.getMyList();
-      el.innerHTML = '<h1 class="row-title">My List</h1>' + (items.length
-        ? '<div class="row-scroller">' + items.map(function (item) {
-          return '<button type="button" class="poster-card" data-focusable data-id="' + item.id + '">' +
-            '<img class="poster-img" src="' + (item.poster || C.POSTER_FALLBACK) + '" alt="" referrerpolicy="no-referrer"/>' +
-            '<p class="poster-title">' + App.esc(item.title) + '</p></button>';
-        }).join('') + '</div>'
-        : '<p class="empty-state">Add titles from Details.</p>');
-      this.bindItemClicks(el);
-    },
-
-    renderContinue: function (el) {
-      var items = Storage.getContinue();
-      el.innerHTML = '<h1 class="row-title">Continue Watching</h1>' + (items.length
-        ? '<div class="episode-grid">' + items.map(function (entry) {
-          var pct = entry.duration ? Math.round((entry.position / entry.duration) * 100) : 0;
-          return '<button type="button" class="episode-card" data-focusable data-action="resume" data-id="' +
-            entry.id + '" data-parent="' + entry.parentId + '">' +
-            App.esc(entry.title) + '<p class="detail-desc">' + pct + '% watched</p></button>';
-        }).join('') + '</div>'
-        : '<p class="empty-state">Nothing in progress.</p>');
-      this.bindItemClicks(el);
-    },
-
-    bindItemClicks: function (root) {
-      var self = this;
-      root.querySelectorAll('[data-id]').forEach(function (node) {
-        if (node.__nmBound) return;
-        node.__nmBound = true;
-        node.addEventListener('click', function (e) {
-          var t = e.currentTarget;
-          var id = t.getAttribute('data-id');
-          var action = t.getAttribute('data-action') || 'detail';
-          if (action === 'play-ep') {
-            var epId = t.getAttribute('data-ep-id');
-            self.playEpisode(selectedItem, epId);
-            return;
-          }
-          if (action === 'resume') {
-            var parentId = t.getAttribute('data-parent');
-            var parent = Content.getItemById(parentId);
-            var cont = Storage.getContinue().find(function (x) { return x.id === id; });
-            self.startPlayback(parent, null, cont && cont.position);
-            return;
-          }
-          var item = Content.getItemById(id);
-          if (!item) return;
-          if (action === 'play') self.startPlayback(item);
-          else if (action === 'seasons') {
-            selectedItem = item;
-            self.navigate('seasons');
-          } else if (action === 'mylist') self.toggleMyList(item);
-          else {
-            selectedItem = item;
-            self.navigate('detail');
-          }
-        });
-      });
-    },
-
-    playEpisode: function (series, epId) {
-      if (!series || !series.seasons) return;
-      var ep = null;
-      series.seasons.forEach(function (s) {
-        (s.episodes || []).forEach(function (e) {
-          if (e.id === epId) ep = e;
-        });
-      });
-      if (ep) this.startPlayback(series, ep);
-    },
-
-    startPlayback: function (item, episode, startAt, skipResumePrompt) {
-      var self = this;
-      var playTarget = episode || item;
-      if (!Bridge.getNetworkConnected() && !playTarget.streamUrl) {
-        this.toast('Offline — cannot play stream');
-        return;
-      }
-
-      var resumePromise = Promise.resolve(startAt || 0);
-      if (!skipResumePrompt && startAt == null) {
-        var contId = episode ? episode.id : item.id;
-        var cont = Storage.getContinue().find(function (x) { return x.id === contId; });
-        if (cont && cont.position >= C.RESUME_MIN_SEC &&
-            cont.duration > 0 && (cont.position / cont.duration) < C.RESUME_MAX_PERCENT) {
-          resumePromise = this.showDialog(
-            'Resume playback?',
-            'Continue from ' + Math.floor(cont.position / 60) + ' min or start over?',
-            'Resume',
-            'Start over'
-          ).then(function (yes) { return yes ? cont.position : 0; });
+    });
+  }
+  function launcher() {
+    if (TV.Start.mode === 'package') { openSource('package'); return; }
+    stack = [];
+    $('screen-splash').classList.add('welcome');
+    route = null;
+    P.invalidate();
+    $('main-viewport').innerHTML = '';
+    show('app-shell',false);
+    show('screen-splash',true);
+    $('btn-live').hidden = !TV.Start.site;
+    $('btn-demo').hidden = false;
+    $('btn-catalog').hidden = false;
+    $('btn-catalog').textContent = S.feed() ? 'Open my catalog' : 'Connect catalog';
+    N.setFocus($(S.feed() ? 'btn-catalog' : 'btn-demo'));
+  }
+  function sourceHint(id) {
+    $('source-hint').textContent = id === 'btn-live' ? 'Opens an external website. Sign-in and playback are handled there.' :
+      id === 'btn-catalog' ? 'Browse an authorized catalog from your own HTTPS address.' :
+      'Explore the TV controls with demo titles and a short sample clip.';
+  }
+  function live() {
+    var url;
+    try { url = Verify.getContentEntryUrl(); }
+    catch (_) { toast('Check the HTTPS address in Settings.'); return; }
+    if (!url) return;
+    if (!Bridge.getNetworkConnected()) { toast('Reconnect to the internet to open the website.'); return; }
+    ask('Open the external site?', new URL(url).hostname + ' will handle sign-in and playback. Reopen this app to return to your local library.',
+      'Open site','Stay',function (yes) {
+        if (yes) {
+          try { Verify.launchLiveApplication(); }
+          catch (_) { toast('Could not open the website on this device.'); }
         }
-      }
-
-      resumePromise.then(function (at) {
-        return Player.open(item, episode, at, function () {
-          self.onPlaybackEnded(item, episode);
-        });
-      }).then(function () {
-        Nav.trapSelector = '#screen-player';
-        Nav.focusFirst();
-      }).catch(function (err) {
-        self.toast(err.message || 'Playback failed');
-      });
-    },
-
-    onPlaybackEnded: function (item, episode) {
-      var self = this;
-      Player.close();
-      var next = episode ? Content.getNextEpisode(item, episode) : null;
-      if (next) {
-        this.showDialog('Next episode', 'Play “' + next.title + '”?', 'Play', 'No').then(function (yes) {
-          if (yes) self.startPlayback(item, next, null, true);
-          else self.onPlayerClosed();
-        });
-        return;
-      }
-      this.onPlayerClosed();
-    },
-
-    toggleMyList: function (item) {
-      var list = Storage.getMyList();
-      var exists = list.some(function (x) { return x.id === item.id; });
-      if (exists) list = list.filter(function (x) { return x.id !== item.id; });
-      else list.unshift({ id: item.id, title: item.title, poster: item.poster, type: item.type });
-      Storage.setMyList(list);
-      this.toast(exists ? 'Removed from My List' : 'Added to My List');
-      if (currentRoute === 'detail') this.renderDetail($('screen-detail'), item);
-    },
-
-    handleBack: function () {
-      if (Player.isOpen()) {
-        Player.close();
-        this.onPlayerClosed();
-        return;
-      }
-      if (!$('dialog-overlay').classList.contains('hidden')) {
-        this.closeDialog(false);
-        return;
-      }
-      if (currentRoute === 'home') {
-        this.confirmExit();
-        return;
-      }
-      if (routeStack.length) {
-        var prev = routeStack.pop();
-        currentRoute = prev.route;
-        this.setActiveNav(currentRoute);
-        this.showScreen(currentRoute);
-        this.renderRoute(currentRoute);
-        requestAnimationFrame(function () {
-          if (prev.focus && document.contains(prev.focus)) Nav.setFocus(prev.focus);
-          else Nav.focusFirst();
-        });
-        return;
-      }
-      this.navigate('home', { replace: true });
-    },
-
-    handleRemoteKey: function (e) {
-      if (Player.handleMediaKey(e)) return true;
-      return false;
-    },
-
-    onPlayerClosed: function () {
-      Nav.trapSelector = null;
-      this.refocus();
-    },
-
-    confirmExit: function () {
-      var self = this;
-      this.showDialog('Exit NetMirror TV?', 'Press OK to leave the app.', 'Exit', 'Stay').then(function (ok) {
-        if (ok) Bridge.exitApp();
-      });
-    },
-
-    showDialog: function (title, message, confirmLabel, cancelLabel) {
-      $('dialog-title').textContent = title;
-      $('dialog-message').textContent = message;
-      $('dialog-confirm').textContent = confirmLabel || 'OK';
-      $('dialog-cancel').textContent = cancelLabel || 'Cancel';
-      $('dialog-overlay').classList.remove('hidden');
-      document.body.classList.add('modal-open');
-      Nav.trapSelector = '#dialog-overlay';
-      Nav.focusFirst();
-      var self = this;
-      return new Promise(function (resolve) {
-        dialogResolve = resolve;
-      });
-    },
-
-    closeDialog: function (result) {
-      $('dialog-overlay').classList.add('hidden');
-      document.body.classList.remove('modal-open');
-      Nav.trapSelector = null;
-      if (dialogResolve) dialogResolve(!!result);
-      dialogResolve = null;
-      this.refocus();
-    },
-
-    showError: function (msg) {
-      $('screen-error').innerHTML = '<div class="state-panel"><h1>Something went wrong</h1><p>' +
-        this.esc(msg) + '</p><button class="btn btn-primary" data-focusable id="err-retry">Retry</button></div>';
-      this.showScreen('error');
-      var btn = $('err-retry');
-      if (btn) {
-        btn.onclick = function () {
-          location.reload();
-        };
-      }
-      this.refocus();
-    },
-
-    showOffline: function () {
-      if (currentRoute === 'offline') return;
-      $('screen-offline').innerHTML = '<div class="state-panel"><h1>You are offline</h1><p>Check your network. Demo catalog and saved lists still work when data is cached.</p>' +
-        '<button class="btn btn-primary" data-focusable id="offline-ok">OK</button></div>';
-      routeStack.push({ route: currentRoute, focus: Nav.curFocus });
-      this.showScreen('offline');
-      var self = this;
-      var ok = $('offline-ok');
-      if (ok) ok.onclick = function () { self.hideOffline(); };
-      this.refocus();
-    },
-
-    hideOffline: function () {
-      if ($('screen-offline').hidden !== false) return;
-      if (routeStack.length) {
-        var prev = routeStack.pop();
-        currentRoute = prev.route;
-        this.setActiveNav(currentRoute);
-        this.showScreen(currentRoute);
-      } else {
-        this.navigate('home', { replace: true });
-      }
-    },
-
-    refocus: function () {
-      Nav.focusFirst();
-    },
-
-    toast: function (msg) {
-      var t = $('global-toast');
-      t.textContent = msg;
-      t.classList.remove('hidden');
-      clearTimeout(t._timer);
-      t._timer = setTimeout(function () { t.classList.add('hidden'); }, 2600);
-    },
-
-    esc: function (s) {
-      return String(s || '').replace(/[&<>"']/g, function (c) {
-        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
-      });
+      },true);
+  }
+  function openSource(source) {
+    var prev = N.stamp(N.curFocus), external = source !== 'demo' && source !== 'package';
+    function returnToSource() {
+      if (P.get()) N.restore(prev);
+      else if (TV.Start.mode === 'demo') launcher();
+      else Bridge.exitApp();
     }
-  };
-
-  global.NetMirrorTV.App = App;
-
-  document.addEventListener('DOMContentLoaded', function () {
-    App.init();
-  });
-})(typeof window !== 'undefined' ? window : this);
+    busy('Loading titles', function () { P.cancel(); busy(); returnToSource(); });
+    Promise.resolve().then(function () { return P.loadCatalog(source); }).then(function (cat) {
+      if (!cat) return;
+      if (external) S.setFeed(source);
+      busy();
+      route = null;
+      $('nm-tv-topbar').innerHTML = V.header(cat.name);
+      show('screen-splash',false);
+      show('app-shell',true);
+      go('home');
+    }).catch(function (err) {
+      busy();
+      ask('Catalog unavailable', err.message, 'Retry', external ? 'Edit address' :
+        (TV.Start.mode === 'package' && !P.get() ? 'Exit' : 'Back'),function (yes) {
+          if (yes) openSource(source);
+          else if (external && yes === false) edit('catalog',source);
+          else returnToSource();
+        });
+    });
+  }
+  function currentSnapshot() {
+    return { route:route, key:N.stamp(N.curFocus), scroll:$('main-viewport').scrollTop };
+  }
+  function go(name, opts) {
+    if (name === 'home') stack = [];
+    else if (route && (route.name !== name || (name === 'detail' && opts && route.id !== opts.id))) {
+      stack.push(currentSnapshot());
+      if (stack.length > 20) stack.shift();
+    }
+    route = Object.assign({name:name, limit:C.PAGE_SIZE, query:'', tab:'mylist'}, opts || {});
+    render(false);
+  }
+  function pop() {
+    if (!stack.length) return go('home');
+    var prev = stack.pop();
+    route = prev.route;
+    render(false,prev);
+  }
+  function rowItems() {
+    var code = route.code, cat = P.get();
+    if (code === 'related') return P.related(P.getItemById(route.id));
+    return cat.rows[Number(code.slice(4))];
+  }
+  function html() {
+    var cat = P.get();
+    switch (route.name) {
+      case 'home': return V.home(cat);
+      case 'movies': case 'series': return V.browse(route);
+      case 'detail': return V.detail(P.getItemById(route.id));
+      case 'seasons': return V.seasons(P.getItemById(route.id),route);
+      case 'search': return V.search(route);
+      case 'library': return V.library(route);
+      case 'settings': return TV.Settings.render();
+      case 'categories':
+        return '<div class="page"><h1>Categories</h1><div class="category-grid">' +
+          cat.rows.slice(0,route.limit).map(function (r,i) {
+            return V.btn('all',V.esc(r.title),'btn glass','data-value="row-' + i + '"');
+          }).join('') + '</div>' + (cat.rows.length > route.limit ? V.btn('more','Show more') : '') + '</div>';
+      case 'collection':
+        var row = rowItems();
+        return '<div class="page"><h1>' + V.esc(row.title) + '</h1>' + V.grid(row.items,route.limit) + '</div>';
+    }
+    throw new Error('Unknown view');
+  }
+  function render(keep, saved) {
+    var viewport = $('main-viewport'), state = keep ? currentSnapshot() : saved;
+    var page = document.createElement('section');
+    page.id = 'screen-' + route.name;
+    page.className = keep ? 'screen refresh' : 'screen';
+    page.innerHTML = html();
+    viewport.innerHTML = '';
+    viewport.appendChild(page);
+    viewport.scrollTop = state ? state.scroll : 0;
+    var nav = route.name === 'library' ? (route.tab === 'history' ? 'history' : 'mylist') : route.name;
+    if (['detail','seasons','categories','collection'].indexOf(nav) >= 0) nav = route.parentNav || 'home';
+    $('nm-tv-topbar').querySelectorAll('[data-nav]').forEach(function (el) {
+      el.classList.toggle('active', el.dataset.nav === nav);
+      if (el.dataset.nav === nav) el.setAttribute('aria-current','page');
+      else el.removeAttribute('aria-current');
+    });
+    $('app-shell').classList.toggle('cinematic',!!page.querySelector('.hero'));
+    var initial = route.name === 'search' ? page.querySelector('[data-char]') :
+      page.querySelector('[data-action=tab].chosen, [data-action=season].chosen');
+    N.restore(state && state.key, initial || page.querySelector('[data-focusable]') || first('header .active'));
+    updateTop();
+  }
+  function updateTop() { $('nm-tv-topbar').classList.toggle('solid',$('main-viewport').scrollTop > 48); }
+  function navigate(page) {
+    if (page === 'mylist' || page === 'history') go('library',{ tab:page });
+    else go(page);
+  }
+  function openAll(code) {
+    if (code === 'continue') go('library',{tab:code});
+    else if (code === 'movies' || code === 'series') go(code);
+    else go('collection',{code:code,id:route.id,parentNav:route.parentNav});
+  }
+  function edit(kind, value) {
+    editor = {kind:kind, shift:false, prev:N.stamp(N.curFocus)};
+    $('editor').innerHTML = '<div class="panel edit-panel"><h2>' + (kind === 'catalog' ? 'Connect a catalog' : 'Website address') +
+      '</h2><p id="editor-note">' + (kind === 'catalog' ? 'Enter a public HTTPS catalog URL. Use only content you are authorized to play.' :
+      'Enter the HTTPS origin only. The site manages sign-in.') + '</p>' +
+      '<input class="field" data-focusable id="address" aria-label="HTTPS address" maxlength="500" spellcheck="false" autocomplete="off">' +
+      '<div id="editor-keys">' + V.keyboard(true,false) + '</div><div class="actions">' +
+      V.btn('save',kind === 'catalog' ? 'Connect' : 'Save','btn light') + V.btn('cancel','Cancel') + '</div></div>';
+    $('address').value = value || 'https://';
+    show('editor',true);
+    N.setFocus(first('#editor [data-char]'));
+  }
+  function closeEdit() {
+    show('editor',false);
+    $('editor').innerHTML = '';
+    N.restore(editor.prev);
+    editor = null;
+  }
+  function submit() {
+    var type = editor.kind, url;
+    try { url = TV.NetMirrorClient.publicAddress($('address').value,type === 'origin'); }
+    catch (_) {
+      $('editor-note').textContent = 'Use HTTPS without a password, query or fragment.' + (type === 'origin' ? ' Omit the path.' : '');
+      return;
+    }
+    closeEdit();
+    if (type === 'catalog') openSource(url);
+    else { S.updatePrefs({contentOrigin:url}); render(true); }
+  }
+  function searchInput() {
+    route.query = $('search-input').value.slice(0,80);
+    route.limit = C.PAGE_SIZE;
+    $('results').innerHTML = V.results(route);
+    $('main-viewport').scrollTop = 0;
+  }
+  function editText(action, data) {
+    var input = editor ? $('address') : $('search-input');
+    if (!input) return;
+    if (action === 'clear') input.value = editor ? 'https://' : '';
+    else if (action === 'erase') input.value = Array.from(input.value).slice(0,-1).join('');
+    else if (action === 'recent') input.value = data.value;
+    else if (action === 'shift') {
+      editor.shift = !editor.shift;
+      $('editor-keys').innerHTML = V.keyboard(true,editor.shift);
+      N.setFocus(first('#editor [data-action=shift]'));
+    } else input.value = (input.value + (action === 'space' ? ' ' : data.char)).slice(0,input.maxLength);
+    input.scrollLeft = input.scrollWidth;
+    if (!editor) searchInput();
+  }
+  function setting(k) {
+    if (k === 'sources') return launcher();
+    if (k === 'origin') return edit(k, S.getPrefs().contentOrigin || TV.Start.site);
+    if (k === 'catalog') return edit(k, S.feed());
+    if (k === 'live') return live();
+    if (k === 'refresh') return openSource(P.get().source);
+    var clears = {
+      'clear-continue':['Continue watching',function () { S.setContinue([]); }],
+      'clear-history':['watch history',function () { S.setHistory([]); }],
+      'clear-search':['recent searches',function () { S.clearRecent(); }],
+      'forget':['the saved catalog address',function () { S.setFeed(''); }]
+    };
+    if (clears[k]) {
+      ask('Clear ' + clears[k][0] + '?','This affects only this device.','Clear','Keep',function (yes) {
+        if (yes) { clears[k][1](); render(true); toast('Cleared'); }
+      },true);
+    } else {
+      TV.Settings.change(k);
+      render(true);
+    }
+  }
+  function playbackEnd(it, ep) {
+    var next = ep && P.getNextEpisode(it, ep);
+    playbackClosed();
+    if (!next || !next.qualities.length) return;
+    if (S.getPrefs().autoNext) play(it,next,true);
+    else ask('Next episode', next.season + ' · ' + next.title, 'Play next', 'Back',function (yes) {
+      if (yes) play(it,next,true);
+    });
+  }
+  function playbackClosed() {
+    if (!route) return;
+    render(false, playFocus);
+  }
+  function play(it, ep, direct) {
+    var resume = S.progress(it,ep);
+    function start(at) {
+      playFocus = currentSnapshot();
+      Player.open(it,ep,at,function () { playbackEnd(it,ep); });
+    }
+    if (resume && !direct) {
+      ask('Resume playback?', 'Continue from ' + V.fmt(resume.position) + ' or start from the beginning?',
+        'Resume','Start over',function (yes) { if (yes !== null) start(yes ? resume.position : 0); });
+    } else start(resume ? resume.position : 0);
+  }
+  function click(e) {
+    var b = e.target.closest('[data-focusable]');
+    if (!b || !N.root().contains(b)) return;
+    N.setFocus(b);
+    if (dialog) { answer(b.id === 'dialog-confirm'); return; }
+    if (Player.isOpen()) return;
+    var data = b.dataset, action = data.action;
+    if (data.nav) { navigate(data.nav); return; }
+    var item = data.id && P.getItemById(data.id);
+    var ep = item && data.ep && item.episodes.find(function (x) { return x.id === data.ep; });
+    var active = first('header .active');
+    var parent = active && active.dataset.nav;
+    switch (action) {
+      case 'demo': openSource('demo'); break;
+      case 'catalog': if (S.feed()) openSource(S.feed()); else edit('catalog'); break;
+      case 'live': live(); break;
+      case 'refresh': openSource(P.get().source); break;
+      case 'all': openAll(data.value); break;
+      case 'categories': go('categories'); break;
+      case 'setting': setting(data.setting); break;
+      case 'about':
+        var text = [item.title,item.genres.join(' · '),item.description,
+          item.cast.length ? 'Cast   ' + item.cast.join(', ') : '',
+          item.crew.length ? 'Crew   ' + item.crew.join(', ') : ''].filter(Boolean);
+        ask('About this title',text.join('\n\n'),'Done','',function () {});
+        break;
+      case 'detail':
+        if (route.name === 'search') S.rememberQuery(route.query);
+        go('detail',{id:item.id,parentNav:parent}); break;
+      case 'seasons': go('seasons',{id:item.id,parentNav:parent}); break;
+      case 'season': route.season = Number(data.value); route.limit = C.PAGE_SIZE; render(true); break;
+      case 'resume': case 'play-ep': case 'play': play(item,ep,action === 'resume'); break;
+      case 'mylist': case 'like':
+        var added = S.toggle(action,item);
+        toast(action === 'like' ? (added ? 'Added to Liked' : 'Removed from Liked') :
+          (added ? 'Added to My List' : 'Removed from My List'));
+        render(true); break;
+      case 'genre': case 'kind': case 'tab': case 'search-kind':
+        if (action === 'tab') route.kind = '';
+        route[action === 'search-kind' ? 'kind' : action] = data.value;
+        route.limit = C.PAGE_SIZE;
+        render(true); break;
+      case 'more':
+        var n = route.limit;
+        route.limit += C.PAGE_SIZE;
+        render(true);
+        N.setFocus($('main-viewport').querySelectorAll('.poster-card,.episode-card[data-focusable],.category-grid > button')[n]);
+        break;
+      case 'space': case 'type': case 'shift': case 'clear': case 'erase': case 'recent': editText(action,data); break;
+      case 'save': submit(); break;
+      case 'cancel': closeEdit(); break;
+    }
+  }
+  function back() {
+    if (dialog) return answer(null);
+    if (busyCancel) return busyCancel();
+    if (N.root().id === 'busy') return;
+    if (editor) return closeEdit();
+    if (Player.isOpen()) return Player.back();
+    if (!route || route.name === 'home') return exit();
+    pop();
+  }
+  function init() {
+    Bridge.scaleViewport(C.DESIGN_WIDTH,C.DESIGN_HEIGHT);
+    Bridge.installLifecycle();
+    TV.Settings.loadAndApply();
+    TV.Remote.init();
+    Player.bindUi();
+    document.addEventListener('click',click);
+    $('main-viewport').addEventListener('scroll',updateTop);
+    document.addEventListener('error',function (e) {
+      if (e.target.tagName === 'IMG' && !e.target.dataset.fallback) {
+        e.target.dataset.fallback = 'true';
+        e.target.src = C.POSTER_FALLBACK;
+      }
+    },true);
+    document.addEventListener('input',function (e) { if (e.target.id === 'search-input') searchInput(); });
+    window.addEventListener('offline',function () { toast('Offline · Local media is still available'); });
+    window.addEventListener('online',function () { toast('Connected'); });
+    boot();
+  }
+  TV.App = { init:init, handleBack:back, toast:toast, ask:ask, sourceHint:sourceHint,
+    onPlayerClosed:playbackClosed, inputEnter:function (input) {
+      if (input.id === 'address') return submit();
+      S.rememberQuery(input.value);
+      N.setFocus(first('#results .poster-card') || first('.key-column [data-char]'));
+    } };
+  document.addEventListener('DOMContentLoaded',init);
+})(window.NetMirrorTV);

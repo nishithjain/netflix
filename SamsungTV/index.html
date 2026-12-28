@@ -1,133 +1,97 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=1920, height=1080, initial-scale=1"/>
-  <meta name="description" content="NetMirror TV for Samsung Smart TV"/>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
   <title>NetMirror TV</title>
-  <link rel="stylesheet" href="css/themes.css"/>
-  <link rel="stylesheet" href="css/main.css"/>
-  <link rel="stylesheet" href="css/television.css"/>
-  <link rel="stylesheet" href="css/player.css"/>
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/television.css">
+  <link rel="stylesheet" href="css/player.css">
 </head>
 <body>
-  <div id="app-scale" class="app-scale">
-    <div id="nm-ui-backdrop" class="ui-backdrop" aria-hidden="true"></div>
-
-  <!-- Splash -->
-  <section id="screen-splash" class="screen screen-active" data-screen="splash" aria-label="Splash">
-    <div class="splash-inner">
-      <div class="splash-logo"><span class="brand-n">N</span>etMirror</div>
-      <p class="splash-tag">Samsung Smart TV</p>
-      <p id="splash-hint" class="splash-hint">NetMirror Live streams from the official site session (same as mobile WebView).</p>
-      <div class="splash-actions">
-        <button type="button" id="btn-live" class="btn btn-primary" data-focusable>Open NetMirror Live</button>
-        <button type="button" id="btn-demo" class="btn btn-secondary" data-focusable>Developer demo (local player QA)</button>
+<div id="app-scale">
+  <section id="screen-splash" class="splash">
+    <div class="splash-body">
+      <div class="brand"><span>N</span>etMirror</div>
+      <p id="splash-hint">Choose a source</p>
+      <div class="launch-options">
+        <button id="btn-live" class="btn glass" data-focusable data-action="live" hidden>Open NetMirror Live</button>
+        <button id="btn-demo" class="btn light" data-focusable data-action="demo" hidden>Developer demo</button>
+        <button id="btn-catalog" class="btn glass" data-focusable data-action="catalog" hidden>My catalog</button>
       </div>
-      <div id="splash-loader" class="loader hidden" role="progressbar" aria-label="Loading"></div>
+      <p id="source-hint"></p>
     </div>
   </section>
-
-  <!-- Shell (top bar + screens) -->
-  <div id="app-shell" class="app-shell hidden">
-    <div id="content-source-banner" class="content-source-banner" role="status"></div>
-    <header id="nm-tv-topbar" class="tv-topbar">
-      <div class="tv-topbar-left">
-        <div class="tv-brand" tabindex="0" data-focusable data-nav="home" role="button"><span class="brand-n">N</span><span>NetMirror</span></div>
-        <nav class="tv-nav" aria-label="Main">
-          <button type="button" class="tv-nav-btn active" data-focusable data-nav="home">Home</button>
-          <button type="button" class="tv-nav-btn" data-focusable data-nav="movies">Movies</button>
-          <button type="button" class="tv-nav-btn" data-focusable data-nav="series">Series</button>
-          <button type="button" class="tv-nav-btn" data-focusable data-nav="search">Search</button>
-          <button type="button" class="tv-nav-btn" data-focusable data-nav="mylist">My List</button>
-          <button type="button" class="tv-nav-btn" data-focusable data-nav="settings">Settings</button>
-        </nav>
-      </div>
-      <div class="tv-topbar-right">
-        <button type="button" class="tv-icon-btn" data-focusable data-nav="continue" title="Continue Watching">▶</button>
-      </div>
-    </header>
-
-    <main id="main-viewport" class="main-viewport">
-      <section id="screen-home" class="screen" data-screen="home" hidden></section>
-      <section id="screen-movies" class="screen" data-screen="movies" hidden></section>
-      <section id="screen-series" class="screen" data-screen="series" hidden></section>
-      <section id="screen-search" class="screen" data-screen="search" hidden></section>
-      <section id="screen-detail" class="screen" data-screen="detail" hidden></section>
-      <section id="screen-seasons" class="screen" data-screen="seasons" hidden></section>
-      <section id="screen-mylist" class="screen" data-screen="mylist" hidden></section>
-      <section id="screen-continue" class="screen" data-screen="continue" hidden></section>
-      <section id="screen-settings" class="screen" data-screen="settings" hidden></section>
-      <section id="screen-error" class="screen" data-screen="error" hidden></section>
-      <section id="screen-offline" class="screen" data-screen="offline" hidden></section>
-    </main>
+  <div id="app-shell" class="hidden">
+    <header id="nm-tv-topbar"></header>
+    <main id="main-viewport"></main>
   </div>
-
-  <!-- Player -->
-  <section id="screen-player" class="screen screen-player hidden" data-screen="player" aria-label="Video player">
-    <div id="player-video-host" class="player-video-host">
-      <video id="html5-video" class="player-video html5-layer" playsinline></video>
-      <object id="avplay-object" class="player-video avplay-layer hidden" type="application/avplayer"></object>
+  <section id="screen-player" class="hidden" aria-label="Video player">
+    <div id="player-video-host">
+      <video id="html5-video" playsinline preload="metadata"></video>
+      <object id="avplay-object" class="hidden" type="application/avplayer"></object>
     </div>
-    <div id="player-controls" class="player-controls">
+    <div id="player-cue"></div>
+    <div id="player-controls">
       <div class="player-top">
-        <button type="button" id="player-back" class="player-btn" data-focusable data-player-action="back">← Back</button>
-        <span id="player-title" class="player-title"></span>
+        <button class="circle" data-focusable data-player-action="back" aria-label="Back"></button>
+        <strong id="player-title"></strong><button class="chip" data-focusable data-player-action="speed" hidden>Speed</button><span class="pill" id="player-source-badge"></span>
       </div>
       <div class="player-center">
-        <button type="button" class="player-btn player-btn-lg" data-focusable data-player-action="rewind">⟲ 10s</button>
-        <button type="button" class="player-btn player-btn-lg player-play" data-focusable data-player-action="playpause">⏯</button>
-        <button type="button" class="player-btn player-btn-lg" data-focusable data-player-action="forward">10s ⟳</button>
+        <button class="circle" data-focusable data-player-action="rewind" aria-label="Rewind ten seconds"></button>
+        <button class="circle play-main" data-focusable data-player-action="playpause" aria-label="Play or pause"></button>
+        <button class="circle" data-focusable data-player-action="forward" aria-label="Forward ten seconds"></button>
       </div>
-      <div class="player-options">
-        <button type="button" class="player-btn" data-focusable data-player-action="quality">Quality</button>
-        <button type="button" class="player-btn" data-focusable data-player-action="audio">Audio</button>
-        <button type="button" class="player-btn" data-focusable data-player-action="subs">Subtitles</button>
-        <button type="button" class="player-btn" data-focusable data-player-action="fit">Fit</button>
-        <span id="player-source-badge" class="player-badge"></span>
-      </div>
-      <div id="player-track-menu" class="player-track-menu hidden" role="menu"></div>
       <div class="player-bottom">
-        <span id="player-time-current" class="player-time">0:00</span>
-        <div class="player-progress-wrap">
-          <div id="player-progress" class="player-progress" data-focusable data-player-action="seek" role="slider" aria-valuemin="0" aria-valuemax="100" tabindex="0">
-            <div id="player-progress-fill" class="player-progress-fill"></div>
-          </div>
+        <div class="player-options">
+          <button data-focusable data-player-action="next" hidden>Next episode</button>
+          <button data-focusable data-player-action="quality" hidden>Quality</button>
+          <button data-focusable data-player-action="audio" hidden>Audio</button>
+          <button data-focusable data-player-action="subs" hidden>Subtitles</button>
+          <button data-focusable data-player-action="fit">Fit</button>
         </div>
-        <span id="player-time-total" class="player-time">0:00</span>
+        <div class="timeline">
+          <span id="player-time-current">0:00</span>
+          <div id="player-progress" data-focusable data-player-action="seek" role="slider" aria-label="Playback position" aria-valuemin="0" aria-valuemax="100" tabindex="0"><div id="player-progress-fill"></div></div>
+          <span id="player-time-total">0:00</span>
+        </div>
       </div>
     </div>
-    <div id="player-buffering" class="player-buffering hidden"><div class="loader"></div></div>
+    <div id="player-track-menu" class="overlay hidden" role="dialog" aria-modal="true"></div>
+    <div id="player-buffering" class="hidden" role="status"><div class="loader"></div><span id="buffer-note"></span></div>
   </section>
-
-  <!-- Dialogs -->
-  <div id="dialog-overlay" class="dialog-overlay hidden" aria-hidden="true">
-    <div id="dialog-box" class="dialog-box" role="dialog" aria-modal="true">
-      <h2 id="dialog-title" class="dialog-title"></h2>
-      <p id="dialog-message" class="dialog-message"></p>
-      <div class="dialog-actions">
-        <button type="button" id="dialog-cancel" class="btn btn-secondary" data-focusable>Cancel</button>
-        <button type="button" id="dialog-confirm" class="btn btn-primary" data-focusable>OK</button>
+  <div id="editor" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Edit address"></div>
+  <div id="busy" class="overlay"><div class="loader"></div><p id="loading-label" role="status">Opening NetMirror</p></div>
+  <div id="dialog-overlay" class="overlay hidden">
+    <div class="panel" role="dialog" aria-labelledby="dialog-title" aria-modal="true">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-message"></p>
+      <div class="actions">
+        <button id="dialog-confirm" class="btn light" data-focusable>OK</button>
+        <button id="dialog-cancel" class="btn glass" data-focusable>Cancel</button>
       </div>
     </div>
   </div>
-
   <div id="global-toast" class="toast hidden" role="status"></div>
-  </div>
-
-  <script src="js/config.js"></script>
-  <script src="js/tizen-bridge.js"></script>
-  <script src="js/storage.js"></script>
-  <script src="js/error-handler.js"></script>
-  <script src="js/verification-service.js"></script>
-  <script src="js/authentication.js"></script>
-  <script src="js/netmirror-client.js"></script>
-  <script src="js/content-provider.js"></script>
-  <script src="js/settings.js"></script>
-  <script src="js/navigation.js"></script>
-  <script src="js/remote.js"></script>
-  <script src="js/avplay.js"></script>
-  <script src="js/player.js"></script>
-  <script src="js/app.js"></script>
+</div>
+<!-- package-data -->
+<script src="js/config.js"></script>
+<script src="js/tizen-bridge.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/error-handler.js"></script>
+<script src="js/netmirror-client.js"></script>
+<script src="js/verification-service.js"></script>
+<script src="js/authentication.js"></script>
+<script src="js/content-provider.js"></script>
+<script src="js/views.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/remote.js"></script>
+<script src="js/avplay.js"></script>
+<script src="js/player.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

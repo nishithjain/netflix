@@ -51,3 +51,10 @@ Thumbs.db
 *.log
 *.tmp
 *.bak
+*.key
+*.pem
+.env*
+dist/
+assets/library.json
+assets/media/
+__pycache__/

@@ -1,73 +1,39 @@
-(function (global) {
+(function (TV) {
   'use strict';
-
-  var C = global.NetMirrorTV.Config;
-  var Nav = global.NetMirrorTV.Navigation;
-
-  function isTyping() {
-    var tag = document.activeElement && document.activeElement.tagName;
-    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  var N = TV.Navigation;
+  var keyNames = {8:'Backspace',13:'Enter',27:'Escape',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',
+    40:'ArrowDown',10009:'Back',415:'MediaPlay',19:'MediaPause',10252:'MediaPlayPause',
+    417:'MediaFastForward',412:'MediaRewind',413:'MediaStop'};
+  function keydown(e) {
+    var key = keyNames[e.keyCode] || e.key;
+    if (e.isComposing) return;
+    var back = ['Escape','Back','GoBack','BrowserBack','Backspace'].indexOf(key) >= 0;
+    var ok = key === 'Enter' || key === 'Select';
+    var target = e.target;
+    var input = target && target.tagName === 'INPUT';
+    if (input && key === 'Backspace' && target.value) return;
+    var arrow = /^Arrow/.test(key);
+    if (input && (key === 'ArrowLeft' || key === 'ArrowRight') && target.value) return;
+    if (!back && !ok && !arrow && !/^Media/.test(key) && !(key === ' ' && TV.Player.isOpen())) return;
+    e.preventDefault();
+    if (e.repeat && (ok || back)) return;
+    if (back) { TV.App.handleBack(); return; }
+    if (N.root().classList.contains('reading') && (key === 'ArrowUp' || key === 'ArrowDown')) {
+      document.getElementById('dialog-message').scrollTop += key === 'ArrowUp' ? -260 : 260;
+      return;
+    }
+    if (N.root().id === 'screen-player' && TV.Player.handleKey(key)) return;
+    if (ok && input) { TV.App.inputEnter(target); return; }
+    if (ok) N.activateFocused();
+    else if (arrow) N.move(key);
   }
-
-  function keyToArrow(keyCode, key) {
-    if (key === 'ArrowUp' || keyCode === C.KEYS.UP) return 'ArrowUp';
-    if (key === 'ArrowDown' || keyCode === C.KEYS.DOWN) return 'ArrowDown';
-    if (key === 'ArrowLeft' || keyCode === C.KEYS.LEFT) return 'ArrowLeft';
-    if (key === 'ArrowRight' || keyCode === C.KEYS.RIGHT) return 'ArrowRight';
-    return null;
-  }
-
-  var Remote = {
-    handlers: { onBack: null, onMedia: null },
-
-    init: function () {
-      var self = this;
-      global.NetMirrorTV.TizenBridge.registerRemoteKeys();
-
-      document.addEventListener('keydown', function (e) {
-        if (global.NetMirrorTV.App && global.NetMirrorTV.App.handleRemoteKey) {
-          var consumed = global.NetMirrorTV.App.handleRemoteKey(e);
-          if (consumed) {
-            e.preventDefault();
-            return;
-          }
-        }
-
-        var code = e.keyCode;
-        var arrow = keyToArrow(code, e.key);
-        if (!isTyping() && arrow) {
-          e.preventDefault();
-          Nav.move(arrow);
-          return;
-        }
-
-        if (!isTyping() && (e.key === 'Enter' || code === C.KEYS.ENTER || e.key === 'Select')) {
-          e.preventDefault();
-          Nav.activateFocused();
-          return;
-        }
-
-        if (code === C.KEYS.BACK || code === C.KEYS.RETURN || e.key === 'Escape' || e.key === 'Backspace') {
-          if (isTyping()) return;
-          e.preventDefault();
-          if (typeof self.handlers.onBack === 'function') self.handlers.onBack();
-          return;
-        }
-
-        if (typeof self.handlers.onMedia === 'function') {
-          if (
-            code === C.KEYS.PLAY || code === C.KEYS.PAUSE || code === C.KEYS.PLAY_PAUSE ||
-            code === C.KEYS.FF || code === C.KEYS.RW || code === C.KEYS.STOP ||
-            e.key === 'MediaPlayPause' || e.key === 'MediaFastForward' || e.key === 'MediaRewind'
-          ) {
-            e.preventDefault();
-            self.handlers.onMedia(e);
-          }
-        }
-      }, true);
+  TV.Remote = {
+    init:function () {
+      TV.TizenBridge.registerRemoteKeys();
+      document.addEventListener('keydown',keydown,true);
+      document.addEventListener('focusin', function (e) {
+        if (e.target.matches('[data-focusable]') && e.target !== N.curFocus) N.setFocus(e.target);
+      });
     }
   };
-
-  global.NetMirrorTV = global.NetMirrorTV || {};
-  global.NetMirrorTV.Remote = Remote;
-})(typeof window !== 'undefined' ? window : this);
+})(window.NetMirrorTV);

@@ -9,7 +9,7 @@
 
     isAvPlaySupported: function () {
       try {
-        return typeof webapis !== 'undefined' && webapis.avplay;
+        return typeof webapis !== 'undefined' && !!webapis.avplay;
       } catch (e) {
         return false;
       }
@@ -48,35 +48,23 @@
     },
 
     getNetworkConnected: function () {
-      if (!this.isTizen()) {
-        return global.navigator.onLine !== false;
-      }
-      try {
-        var conn = tizen.systeminfo.getCapability('http://tizen.org/feature/network.internet');
-        if (!conn) return false;
-        return tizen.network !== undefined ? true : global.navigator.onLine !== false;
-      } catch (e) {
-        return global.navigator.onLine !== false;
-      }
-    },
-
-    releasePlaybackResources: function () {
-      if (global.NetMirrorTV.Player && global.NetMirrorTV.Player.isOpen()) {
-        try { global.NetMirrorTV.Player.close(); } catch (e) { /* ignore */ }
-      }
+      return global.navigator.onLine !== false;
     },
 
     installLifecycle: function () {
-      var self = this;
-      global.addEventListener('beforeunload', function () {
-        self.releasePlaybackResources();
+      function release() {
+        var player = global.NetMirrorTV.Player;
+        if (player && player.isOpen()) player.close();
+      }
+      global.addEventListener('pagehide', release);
+      global.addEventListener('beforeunload', release);
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) release();
       });
-      if (this.isTizen()) {
-        try {
-          document.addEventListener('visibilitychange', function () {
-            if (document.hidden) self.releasePlaybackResources();
-          });
-        } catch (e) { /* ignore */ }
+      if (this.isTizen() && !this.isAvPlaySupported()) {
+        var api = document.createElement('script');
+        api.src = '$WEBAPIS/webapis/webapis.js';
+        document.head.appendChild(api);
       }
     },
 
@@ -86,8 +74,7 @@
       var w = global.innerWidth;
       var h = global.innerHeight;
       var scale = Math.min(w / designW, h / designH);
-      el.style.transform = 'scale(' + scale + ')';
-      document.documentElement.style.background = '#000';
+      el.style.transform = 'translate(' + (w-designW*scale)/2 + 'px,' + (h-designH*scale)/2 + 'px) scale(' + scale + ')';
     }
   };
 

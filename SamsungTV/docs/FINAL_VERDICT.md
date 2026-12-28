@@ -1,3 +1,5 @@
+> **Historical document.** This file describes a previous build. The [current guide](../README.md) and [verified results](../TEST_REPORT.md) supersede older setup, credential and streaming instructions. No cookies or proxies are required for this release.
+
 # Final verdict — Samsung TV independent streaming
 
 ## Can this app work as intended?

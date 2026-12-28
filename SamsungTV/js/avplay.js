@@ -1,80 +1,58 @@
-/* global webapis */
-(function (global) {
+/* Samsung AVPlay accepts milliseconds. Only this adapter touches the native player. */
+(function (TV) {
   'use strict';
-
-  var AvPlay = {
-    ready: false,
-
-    init: function () {
-      this.ready = global.NetMirrorTV.TizenBridge.isAvPlaySupported();
-      return this.ready;
-    },
-
-    open: function (url) {
-      if (!this.ready) return false;
-      try {
-        webapis.avplay.stop();
-        webapis.avplay.open(url);
-        return true;
-      } catch (e) {
-        global.NetMirrorTV.ErrorHandler.notify(e, 'avplay.open');
-        return false;
-      }
-    },
-
-    prepare: function () {
-      if (!this.ready) return;
-      try { webapis.avplay.prepare(); } catch (e) { /* ignore */ }
-    },
-
-    play: function () {
-      if (!this.ready) return;
-      try { webapis.avplay.play(); } catch (e) { /* ignore */ }
-    },
-
-    pause: function () {
-      if (!this.ready) return;
-      try { webapis.avplay.pause(); } catch (e) { /* ignore */ }
-    },
-
-    stop: function () {
-      if (!this.ready) return;
-      try { webapis.avplay.stop(); } catch (e) { /* ignore */ }
-    },
-
-    close: function () {
-      if (!this.ready) return;
-      try { webapis.avplay.close(); } catch (e) { /* ignore */ }
-    },
-
-    seekTo: function (ms) {
-      if (!this.ready) return;
-      try { webapis.avplay.seekTo(ms); } catch (e) { /* ignore */ }
-    },
-
-    getState: function () {
-      if (!this.ready) return 'NONE';
-      try { return webapis.avplay.getState(); } catch (e) { return 'NONE'; }
-    },
-
-    getDuration: function () {
-      if (!this.ready) return 0;
-      try { return webapis.avplay.getDuration(); } catch (e) { return 0; }
-    },
-
-    getCurrentTime: function () {
-      if (!this.ready) return 0;
-      try { return webapis.avplay.getCurrentTime(); } catch (e) { return 0; }
-    },
-
-    setDisplayRect: function (x, y, w, h) {
-      if (!this.ready) return;
-      try {
-        webapis.avplay.setDisplayRect(x, y, w, h);
-      } catch (e) { /* ignore */ }
+  var api, session = 0;
+  function read(method, fallback) {
+    try { return api[method]() || fallback; } catch (_) { return fallback; }
+  }
+  function close() {
+    session++;
+    if (!api) return;
+    try { api.stop(); } catch (_) {}
+    try { api.close(); } catch (_) {}
+    api = null;
+  }
+  function fit(mode) {
+    api.setDisplayMethod(mode === 'fill' ? 'PLAYER_DISPLAY_MODE_FULL_SCREEN' : 'PLAYER_DISPLAY_MODE_LETTER_BOX');
+  }
+  function open(url, mode, events) {
+    close();
+    var token = session;
+    function guard(fn) {
+      return function () { if (session === token) fn.apply(null, arguments); };
+    }
+    api = window.webapis.avplay;
+    api.open(url);
+    api.setDisplayRect(0,0,1920,1080);
+    try { fit(mode); } catch (_) {}
+    api.setListener({
+      onbufferingstart: guard(function () { events.buffer(true); }),
+      onbufferingcomplete: guard(function () { events.buffer(false); }),
+      onbufferingprogress: guard(function (n) { events.buffer(true,n); }),
+      onstreamcompleted: guard(events.end),
+      onerror: guard(events.error),
+      oncurrentplaytime: guard(function (ms) { events.time(ms / 1000); }),
+      onsubtitlechange: guard(events.cue)
+    });
+    api.prepareAsync(guard(events.ready), guard(events.error));
+  }
+  function tracks(type) {
+    var active = read('getCurrentStreamInfo', []).filter(function (t) { return t.type === type; })[0];
+    return read('getTotalTrackInfo', []).filter(function (t) { return t.type === type; }).map(function (t, n) {
+      var info;
+      try { info = JSON.parse(t.extra_info || '{}'); } catch (_) { info = {}; }
+      return { index:t.index, label:info.language || info.track_lang || info.track_name || (type === 'TEXT' ? 'Subtitle ' : 'Audio ') + (n+1),
+        active:active && active.index === t.index };
+    });
+  }
+  TV.AvPlay = {
+    open:open, close:close, fit:fit, tracks:tracks,
+    duration:function () { return Math.max(0,read('getDuration',0)/1000); },
+    play:function () { api.play(); }, pause:function () { api.pause(); },
+    seek:function (sec, success, fail) { api.seekTo(Math.round(sec*1000), success, fail); },
+    select:function (type, i) {
+      if (i >= 0) api.setSelectTrack(type,i);
+      if (type === 'TEXT') api.setSilentSubtitle(i < 0);
     }
   };
-
-  global.NetMirrorTV = global.NetMirrorTV || {};
-  global.NetMirrorTV.AvPlay = AvPlay;
-})(typeof window !== 'undefined' ? window : this);
+})(window.NetMirrorTV);

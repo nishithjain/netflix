@@ -5,4 +5,8 @@
             <name>tv-samsung-10.0</name>
         </platform>
     </platforms>
+    <package>
+        <blacklist/>
+        <resFallback autoGen="true"/>
+    </package>
 </tproject>

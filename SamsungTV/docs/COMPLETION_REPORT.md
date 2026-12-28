@@ -1,3 +1,5 @@
+> **Historical document.** This file describes a previous build. The [current guide](../README.md) and [verified results](../TEST_REPORT.md) supersede older setup, credential and streaming instructions. No cookies or proxies are required for this release.
+
 # SamsungTV completion report (v1.1.0)
 
 ## Phase 1 — Functional audit

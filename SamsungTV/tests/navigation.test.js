@@ -1,5 +1,5 @@
 /**
- * Lightweight spatial navigation scoring tests (run in browser console or Node with mock DOM).
+ * Lightweight spatial navigation scoring tests (run in a browser).
  * Open index.html, then paste this file into devtools, or serve tests via a static server.
  */
 (function () {
@@ -26,14 +26,21 @@
   b.getBoundingClientRect = function () {
     return { left: 200, top: 100, width: 40, height: 40, right: 240, bottom: 140 };
   };
-  a.offsetParent = document.body;
-  b.offsetParent = document.body;
+  document.body.appendChild(a);
+  document.body.appendChild(b);
+  var previous = Nav.curFocus;
+  try {
 
   Nav.curFocus = a;
   var orig = Nav.getFocusable;
   Nav.getFocusable = function () { return [a, b]; };
   var next = Nav.findNext('ArrowRight');
-  Nav.getFocusable = orig;
+  } finally {
+    Nav.getFocusable = orig;
+    Nav.curFocus = previous;
+    a.remove();
+    b.remove();
+  }
   assert('findNext prefers element to the right', next === b);
 
   console.log('All navigation tests passed');

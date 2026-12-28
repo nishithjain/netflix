@@ -1,28 +1,14 @@
+@font-face{font-family:Inter;font-style:normal;font-weight:400;src:url(../assets/fonts/Inter_400Regular.ttf) format("truetype")}
+@font-face{font-family:Inter;font-style:normal;font-weight:700;src:url(../assets/fonts/Inter_700Bold.ttf) format("truetype")}
+@font-face{font-family:Display;font-weight:400;src:url(../assets/fonts/BebasNeue_400Regular.ttf) format("truetype")}
 :root {
-  --tv-overscan: clamp(36px, 3vw, 56px);
-  --tv-accent: #e50914;
-  --tv-accent-glow: rgba(229, 9, 20, 0.45);
-  --tv-bg: #0a0a0d;
-  --tv-bg-elevated: #141418;
-  --tv-text: #ffffff;
-  --tv-text-muted: rgba(255, 255, 255, 0.72);
-  --tv-focus: #2e9bff;
-  --tv-focus-ring: 0 0 0 3px rgba(46, 155, 255, 0.55);
-  --tv-radius: 14px;
-  --tv-font: "Segoe UI", "Samsung Sharp Sans", system-ui, sans-serif;
-  --design-w: 1920;
-  --design-h: 1080;
+  --bg:#090b11; --bg-rgb:9,11,17; --panel:#171b24; --soft:rgba(255,255,255,.10);
+  --muted:#b1b8c6; --ink:#f9fafc; --red:#f31b32; --accent:#ff4251; --ring:#fff;
+  --step:20px; --gutter:88px; --radius:15px; --curve:50px;
 }
-
-html[data-theme="nothing"] {
-  --tv-accent: #e11d24;
-  --tv-bg: #06080b;
-  --tv-bg-elevated: #0c0f14;
-}
-
-html[data-theme="light"] {
-  --tv-bg: #f4f4f6;
-  --tv-bg-elevated: #ffffff;
-  --tv-text: #121212;
-  --tv-text-muted: rgba(0, 0, 0, 0.65);
-}
+:root[data-theme="oled"] { --bg:#000; --bg-rgb:0,0,0; --panel:#101010; --ring:#9fd3ff; --red:#d70b21; }
+:root[data-theme="nothing"] { --bg:#101010; --bg-rgb:16,16,16; --panel:#202020; --radius:4px; --curve:7px; --muted:#cacaca; }
+[data-theme="nothing"] .page { background-image:radial-gradient(#ffffff13 1.4px,transparent 1.6px); background-size:20px 20px; }
+[data-theme="nothing"] h1:not(.hero-title),[data-theme="nothing"] .row-title { font-family:monospace; text-transform:uppercase; }
+.still *,.still *::before,.still *::after { transition:none!important; animation:none!important; }
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

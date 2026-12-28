@@ -5,26 +5,19 @@
   global.NetMirrorTV = global.NetMirrorTV || {};
 
   global.NetMirrorTV.Config = {
-    APP_VERSION: '1.2.0',
+    APP_VERSION: '1.3.0',
     DESIGN_WIDTH: 1920,
     DESIGN_HEIGHT: 1080,
     /** Tizen TV minimum assumed when model is unknown (documented in README). */
     TIZEN_MIN_VERSION: '6.0',
-  /** NetMirror online origin pattern (same as desktop main.js TARGET_URL host). */
-    CONTENT_ORIGIN: 'https://net89.cc',
-    CONTENT_HOME_PATH: '/mobile/home?app=1',
-    MOBILE_UA:
-      'Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
-    FETCH_HEADERS: {
-      'X-Requested-With': 'XMLHttpRequest'
-    },
+    START_FILE: "assets/start.json",
     SEEK_STEP_SEC: 10,
     PROGRESS_SAVE_INTERVAL_MS: 8000,
-    RESUME_MIN_SEC: 30,
+    RESUME_MIN_SEC: 5,
     RESUME_MAX_PERCENT: 0.92,
     PLAYBACK_RETRY_MAX: 3,
     CONTROL_HIDE_MS: 5000,
-    SPLASH_MIN_MS: 1400,
+    PAGE_SIZE: 24,
     KEYS: {
       BACK: 10009,
       RETURN: 8,
@@ -54,8 +47,7 @@
     },
     CONTENT_SOURCE: {
       DEMO: 'demo',
-      REMOTE: 'remote',
-      REMOTE_LIVE: 'remote-live'
+      LIBRARY: 'library'
     }
   };
 })(typeof window !== 'undefined' ? window : this);

@@ -16,7 +16,6 @@ if (-not (Test-Path $SdbExe)) { throw "sdb not found" }
 
 $target = "${TvIp}:${Port}"
 Write-Host "Connecting sdb to $target ..."
-& $SdbExe disconnect 2>$null | Out-Null
 & $SdbExe connect $target
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Connection failed. Check TV Developer Mode, same subnet, firewall." -ForegroundColor Red

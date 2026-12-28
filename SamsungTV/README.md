@@ -1,89 +1,101 @@
-# NetMirror TV (Samsung Tizen)
+# NetMirror TV for Samsung Tizen
 
-Standalone Samsung Smart TV web application inspired by the NetMirror TV layout and spatial navigation in `Netmirror/scripts/v385/tv_ui_v385.js`. All new code lives in `SamsungTV/`; `Netmirror/` and `Catflix/` are untouched.
+Version 1.3.0 · web widget · minimum Tizen 6.0 · Tizen Studio project `SamsungTVFixed`
 
-**v1.1.0** — Demo content is clearly labeled; live NetMirror requires optional session cookie + proxy. See [`docs/COMPLETION_REPORT.md`](docs/COMPLETION_REPORT.md) and [`docs/FUNCTIONAL_AUDIT.md`](docs/FUNCTIONAL_AUDIT.md).
+Use this source tree for future edits. The archive folder is named `SamsungTV`. Its IDE name and application ID match the project that already launched on the Samsung 10.0 emulator. Keep a backup of the earlier project. Only one project named `SamsungTVFixed` can be imported into a single Tizen Studio workspace. PowerShell can work directly from the new folder with no import.
 
-## Workspace layout
+## Run on the Windows laptop
 
-```
-c:\Personal\NetFlix\
-  Catflix\
-  Netmirror\
-  SamsungTV\          ← this project
-```
+If your existing setup already launched the app, keep it. For a new Windows x64 machine using Studio 6.1, choose the [Web IDE installer](https://download.tizen.org/sdk/Installer/tizen-studio_6.1/web-ide_Tizen_Studio_6.1_windows-64.exe) and install Samsung TV Extensions, the desired TV emulator image and Samsung Certificate Extension in Package Manager. See [Samsung TV SDK setup](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/installing-tv-sdk.html).
 
-Open **`c:\Personal\NetFlix`** in the IDE if you need all three siblings visible.
-
-## Assumed Tizen baseline
-
-- **Profile:** `tv-samsung`
-- **Minimum Tizen:** **6.0** (2021 TVs and later). Samsung model was not detected from this PC; AVPlay + HLS paths target Tizen 6+.
-- **CLI verified:** Tizen CLI **2.5.25** at `C:\tizen-studio\tools\ide\bin\tizen.bat`
-
-## Features
-
-- 1920×1080 scaled UI, dark + red accent theme (optional “nothing” theme in Settings)
-- Screens: Splash, Home, Movies, Series, Search, Detail, Seasons/Episodes, My List, Continue Watching, Settings, Player, Offline/Error
-- Remote: D-pad spatial focus (`findNext` / `getFocusable` pattern from NetMirror), Back **10009**, media keys via `tizen.tvinputdevice`
-- Player: HTML5 MP4 + Samsung **AVPlay** for HLS (`.m3u8`)
-- Desktop keyboard: arrows, Enter, Escape/Backspace for testing in a browser
-- Catalog: bundled `assets/catalog.json` + optional NetMirror HTML tray merge (`net89.cc`) when online
-
-## Local browser test
-
-Serve the folder (required for `fetch` of `catalog.json`):
+Extract `SamsungTV_1.3.0.zip` to a fresh folder. Start the Samsung TV emulator. For the machine and profile in the earlier successful launch, open PowerShell in the extracted `SamsungTV` folder, beside `build.ps1`.
 
 ```powershell
-cd c:\Personal\NetFlix\SamsungTV
-python -m http.server 8080
+.\check-environment.ps1 -SecurityProfile "SamsungTVDev"
+.\install-tv.ps1 -SecurityProfile "SamsungTVDev" -DeviceName "T-samsung-10.0-x86_64"
 ```
 
-Open `http://localhost:8080/` and use arrow keys + Enter.
-
-## Certificate profile (required for device install)
-
-No author certificate was found on this machine (`tizen security-profiles list` was empty). Create one in **Tizen Studio → Tools → Certificate Manager** (Samsung TV extension), then:
+After a successful installation, launch the app.
 
 ```powershell
-$C = "C:\tizen-studio\tools\ide\bin\tizen.bat"
-& $C security-profiles add -n NetMirrorTV -p <path-to-author.p12> -a <author-password>
+.\run-tv.ps1 -DeviceName "T-samsung-10.0-x86_64"
 ```
 
-## Build package (.wgt)
+The install script builds from this folder, signs with your local profile and checks a temporary copy named `NetMirrorTV.wgt` before transfer. Your signed file stays in `.buildResult\NetMirror TV.wgt`. Do not pass `-SkipBuild` on the first run. The separate WGT provided with the handoff is an SDK test build. It does not carry your Samsung certificate. Samsung's [emulator installation policy](https://developer.samsung.com/smarttv/develop/getting-started/using-sdk/tv-emulator/application-install-policy.html) applies.
+
+Use `TIZEN_STUDIO` if the SDK is installed outside `C:\tizen-studio`. On a physical TV, enable developer mode, authorize that TV in the Samsung distributor profile and use the TV's local IP. Choose this device in place of an emulator target.
 
 ```powershell
-cd c:\Personal\NetFlix\SamsungTV
-$C = "C:\tizen-studio\tools\ide\bin\tizen.bat"
-& $C package -t wgt -s NetMirrorTV -- .
+$tv = Read-Host "TV address"
+.\connect-tv.ps1 -TvIp $tv
+.\install-tv.ps1 -TvIp $tv -DeviceName "" -SecurityProfile "SamsungTVDev"
 ```
 
-Output: `NetMirror TV.wgt` (name from `config.xml`).
+After installation run `.\run-tv.ps1 -TvIp $tv -DeviceName ""`. A certificate profile that worked on the emulator may need an updated distributor certificate for a physical TV. Keep the author identity for upgrades. Keep certificate files, keys and passwords outside the repository.
 
-## Install on TV (example)
+## Choose a source
 
-Enable developer mode on the TV, connect IP, then:
+| Option | What opens |
+|---|---|
+| Developer demo | Five titles from the uploaded project with new illustrative artwork. Every Play sample action uses the same roughly five-second silent flower clip. The local clip is available at two actual resolutions with descriptive English WebVTT. |
+| Connect catalog | A public, operator-authorized HTTPS JSON document in the format below. A successful connection is remembered on this device. Refresh or forget it in Settings. |
+| Open NetMirror Live | A confirmation followed by a request to open the existing external site. Its availability, sign-in, remote control and playback depend on the website and TV. Reopen the widget to return. |
+| Operator build | Starts directly in the supplied catalog. Omits demo titles, sample files, demo images and the external site launcher. |
+
+The original public demo links can be enabled in Settings for compatibility checks. Availability varies. The default local clip avoids an external dependency. Nothing in this widget signs in to a content service on your behalf.
+
+## Use the remote
+
+Move with the D-pad. OK activates the focused control. Up from the first row of controls reaches the header. Search supports letters, numbers, Space, Delete and Clear. Selecting a result opens its details. A plus saves to My List and the heart toggles Liked.
+
+Back closes the current overlay, leaves playback or returns to the previous screen. Back on Home asks before exiting. Escape emulates Back in a desktop browser. The transport keys and on-screen controls support play/pause, stop, fast-forward and rewind when the device sends those keys. Focus the timeline and press Left or Right to seek ten seconds. Speed is available for HTML video. Quality, subtitle and audio menus depend on the supplied media and player capabilities.
+
+## Catalog specification
+
+This is an input format implemented by this project. It is independent of the external website. Supply public media you have permission to distribute. No operator catalog or credentials were included with the request.
+
+| Scope | Fields |
+|---|---|
+| Document | Required `rows` array. Optional `id`, `name` and full `hero` title. The first valid title becomes the hero when omitted. Give packaged libraries a distinct stable ID. |
+| Row | `title` and `items` array of complete title records. Optional `id`. The first occurrence of each title ID provides its metadata. Reuse an ID across rows only for the same title. |
+| Title | Required `id` and `title`. Use `type` of `movie` or `series`. Optional `year`, `rating`, `duration` in seconds, `language`, `poster`, `backdrop`, `description`, `genres`, `cast`, `crew` and `relatedIds`. Supply lists as string arrays. |
+| Series | `seasons` array of objects with `name` and `episodes`. Each episode needs its own stable `id`, unique within the series, and `title`. Optional `episode`, `description`, `poster` and `duration`. Order determines the next episode across seasons. |
+| Movie or episode | `streamUrl` and optional `streamType` of `mp4`, `hls` or `dash`. Alternatively provide `qualities` with `uri`, `label`, optional numeric `height` and `type`. A supplied default URL is considered first. Missing playback data produces an unavailable item. |
+| Subtitles | For HTML video use `subtitles` entries with `uri`, `label` and `lang`. Files must be WebVTT. AVPlay uses tracks exposed in the stream. Audio menus require alternate tracks reported by the player. |
+
+The feed's address must be HTTPS without user information, queries or fragments. Use public HTTPS URLs or relative paths for resources. A connected catalog resolves relative paths against the feed URL. Serve the JSON without redirects and allow the widget origin through CORS. Media serving should support byte-range requests. Provide CORS for external WebVTT and its accompanying media. Never put private keys, access tokens, login URLs or session material in this input. Anyone holding a WGT can read its contents.
+
+### Create a catalog-only build
+
+Keep the operator file outside this source tree. You can supply HTTPS resources exclusively or package authorized media in one flat folder. For the latter, use references such as `assets/media/<filename>` in the catalog. Only plain MP4, VTT, JPG, PNG and WebP files with simple filenames are accepted by the media-folder option. Omit the media argument for HTTPS-only catalogs.
 
 ```powershell
-& "C:\tizen-studio\tools\sdb.exe" connect <TV_IP>
-& $C install -n "NetMirror TV.wgt" -t <TV_IP>
+$catalog = Read-Host "Full path to your catalog JSON"
+.\build.ps1 -CatalogPath $catalog
+.\install-tv.ps1 -SkipBuild -SecurityProfile "SamsungTVDev" -DeviceName "T-samsung-10.0-x86_64"
 ```
 
-## Architecture notes (vs NetMirror)
+For local files add `-MediaDirectory` and the folder path to the build command. Use `-SkipBuild` only after a successful custom build so the installer signs its output. An ordinary build returns to the default developer configuration. Each successful build replaces the generated `.buildResult` directory. Keep original media elsewhere. The packager accepts up to 6 MiB of JSON and 2 MiB of bundled VTT in total.
 
-| NetMirror (Electron/Android) | SamsungTV |
-|------------------------------|-----------|
-| Injects `enhancer.js` into `net89.cc` | Native screens + `content-provider.js` |
-| `NetMirrorNative` IPC | `tizen-bridge.js` + `localStorage` |
-| JW Player / page DOM | `player.js` + `avplay.js` |
-| `buildTvTopBar()` on live site | Static top bar in `index.html` + `app.js` |
+## Browser preview and verification
 
-Remote catalog mode reuses NetMirror-style `User-Agent` and `X-Requested-With` headers; full playback for scraped IDs depends on reachable stream URLs from the origin.
+Use Node.js 20 or newer. From the source folder run `node tests/e2e/server.cjs`. Open [the loopback preview](http://127.0.0.1:8765/) and choose Developer demo. Stop the preview before the tests, which manage their own server on port 8765.
 
-## Project structure
+```powershell
+Set-Location .\tests\e2e
+npm ci --ignore-scripts
+npx playwright install chromium
+npm test -- --workers=1
+```
 
-See repository tree under `SamsungTV/` (`config.xml`, `index.html`, `css/`, `js/`, `assets/`, `tests/`).
+Alternatively set `TV_CHROME` to the full path of an installed H.264-capable Chrome executable. A build of Chromium without H.264 support cannot complete the real MP4 checks. The scripts for package validation are documented in [TEST_REPORT.md](TEST_REPORT.md).
 
-## License
+## Reports
 
-MIT (see `config.xml` metadata).
+- [Reference behavior and archive inventory](NETMIRROR_ANALYSIS.md)
+- [Feature comparison and platform gaps](SAMSUNGTV_GAP_ANALYSIS.md)
+- [Implementation and file changes](IMPLEMENTATION_REPORT.md)
+- [Build, regression, playback and device test results](TEST_REPORT.md)
+
+Files under `docs/` describe older releases. Follow this README for 1.3.0.
+

@@ -31,12 +31,14 @@ if ($SecurityProfile) {
     }
 } else {
     if ($profiles -match '\[Profile Name\]\s+\[Active\]' -and $profiles -notmatch '\S+\s+\*') {
-        Write-Host "[WARN] No Samsung TV security profile configured (emulator sign only)." -ForegroundColor Yellow
+        Write-Host "[WARN] Check Samsung signing. TV Extension 7.0.1+ also requires a Samsung profile for emulator installs." -ForegroundColor Yellow
     }
 }
 
 Write-Host "`nConnected devices (sdb):" -ForegroundColor Cyan
 try { Get-SdbDevices } catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }
 
-Write-Host "`nNode (for Playwright): $(node -v 2>$null)"
+if (Get-Command node -ErrorAction SilentlyContinue) {
+    Write-Host "Node (optional for browser tests): $(node -v)"
+}
 Write-Host "Done."
