@@ -1,0 +1,11 @@
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const xml = fs.readFileSync(path.join(__dirname, '..', 'config.xml'), 'utf8');
+const config = fs.readFileSync(path.join(__dirname, '..', 'js', 'config.js'), 'utf8');
+assert.strictEqual((xml.match(/<tizen:setting\b/g) || []).length, 1);
+assert.ok(/pointing-device-support="enable"/.test(xml));
+assert.ok(/version="1\.3\.1"/.test(xml));
+assert.ok(/APP_VERSION:\s*'1\.3\.1'/.test(config));
+assert.ok(/POINTING_DEVICE_SUPPORT:\s*'enable'/.test(config));
+console.log('input-config.test.js passed');

@@ -10,11 +10,11 @@
       'Navigate with the directional pad. Press OK or Enter to choose a focused control.\n\n' +
       'Menu opens this options panel from the splash screen or while browsing the demo catalog.\n\n' +
       'Open NetMirror Live hands off to the configured website. Developer demo plays local sample titles.\n\n' +
-      'Back closes overlays, leaves playback, or returns to the previous screen. Back on Home asks before exit.'],
+      'Back closes overlays, leaves playback, or returns to the previous screen. Back on the demo home returns to this launcher. Back on the launcher asks before exit.'],
     'connection-guide': ['Connection Guide',
       'NetMirror Live needs an internet connection. The TV browser handles sign-in and playback on the site.\n\n' +
       'Connect a catalog with a public HTTPS JSON feed, or use the offline demo package.\n\n' +
-      'Settings → Website address changes the Live site origin stored on this device.\n\n' +
+      'The NetMirror hostname box saves the current site address on this device. Settings can change it too.\n\n' +
       'If playback stalls, check the network status on the TV and reopen the app.']
   };
   var first = function (sel) { return document.querySelector(sel); };
@@ -86,7 +86,11 @@
     $('btn-demo').hidden = false;
     $('btn-catalog').hidden = false;
     $('btn-catalog').textContent = S.feed() ? 'Open my catalog' : 'Connect catalog';
+    $('btn-settings').hidden = false;
+    $('btn-input-diag').hidden = false;
     $('btn-live-diag').hidden = !TV.LiveDiagnostics.getLastSession();
+    $('splash-version').textContent = 'NetMirror TV ' + C.APP_VERSION;
+    syncLiveHost();
     N.setFocus($(S.feed() ? 'btn-catalog' : 'btn-demo'));
   }
   function showLiveDiagnosticReport() {
@@ -129,13 +133,13 @@
       ask(g[0], g[1], 'Done', '', function () {});
       return;
     }
-    if (name === 'settings') openSettingsScreen(splashReturnKey);
+    if (name === 'settings') openStackedScreen('settings', splashReturnKey);
   }
-  function openSettingsScreen(splashReturnKey) {
-    function enterSettings(fromSplash) {
-      if (route && route.name === 'settings') return;
+  function openStackedScreen(name, splashReturnKey) {
+    function enterScreen(fromSplash) {
+      if (route && route.name === name) return;
       if (fromSplash) stack.push({ route: null, key: splashReturnKey, scroll: 0 });
-      go('settings');
+      go(name);
     }
     if (P.get()) {
       var fromSplash = !route;
@@ -144,7 +148,7 @@
         show('screen-splash', false);
         show('app-shell', true);
       }
-      enterSettings(fromSplash);
+      enterScreen(fromSplash);
       return;
     }
     busy('Loading settings');
@@ -158,7 +162,7 @@
       show('screen-splash', false);
       show('app-shell', true);
       stack.push({ route: null, key: splashReturnKey, scroll: 0 });
-      enterSettings(false);
+      enterScreen(false);
     }).catch(function () {
       busy();
       toast('Could not open Settings');
@@ -167,6 +171,8 @@
   function sourceHint(id) {
     $('source-hint').textContent = id === 'btn-live' ? 'Opens the external website. Sign-in and playback are handled there.' :
       id === 'btn-catalog' ? 'Browse an authorized catalog from your own HTTPS address.' :
+      id === 'btn-settings' ? 'Theme, website address, and live handoff.' :
+      id === 'btn-input-diag' ? 'Check remote, mouse, and text input inside this app.' :
       'Explore the TV controls with demo titles and a short sample clip.';
   }
   function live() {
@@ -302,7 +308,7 @@
     var viewport = $('main-viewport'), state = keep ? currentSnapshot() : saved;
     var page = document.createElement('section');
     page.id = 'screen-' + route.name;
-    page.className = keep ? 'screen refresh' : 'screen';
+    page.className = (keep ? 'screen refresh' : 'screen') + (route.name === 'input-diag' ? ' input-diag' : '');
     page.innerHTML = html();
     viewport.innerHTML = '';
     viewport.appendChild(page);
@@ -344,8 +350,9 @@
       (isLive ? V.btn('restore-default', 'Restore Default') : '') +
       V.btn('cancel','Cancel') + '</div></div>';
     $('address').value = value || 'https://';
+    if (isLive) $('address').setAttribute('data-native-field', '');
     show('editor',true);
-    N.setFocus(first('#editor [data-char]'));
+    N.setFocus(isLive ? $('address') : first('#editor [data-char]'));
   }
   function closeEdit() {
     show('editor',false);
@@ -373,10 +380,47 @@
     }
     openSource(url);
   }
+  function currentLiveHost() {
+    try { return new URL(Verify.getConfiguredLiveSite()).hostname; }
+    catch (_) { return ''; }
+  }
+  function syncLiveHost() {
+    var row = $('live-host-row');
+    if (row) row.hidden = !TV.Start.site;
+    var host = currentLiveHost();
+    ['live-host', 'settings-live-host'].forEach(function (id) {
+      var el = $(id);
+      if (el && document.activeElement !== el) el.value = host;
+    });
+  }
+  function saveLiveHost(raw) {
+    var value = String(raw || '').trim();
+    if (!value) { toast('Enter the current NetMirror hostname'); return; }
+    if (!/^https?:\/\//i.test(value)) value = 'https://' + value.replace(/^\/+/, '');
+    var origin;
+    try {
+      var parsed = new URL(value);
+      origin = TV.NetMirrorClient.publicAddress(parsed.origin, true);
+    } catch (_) {
+      toast('Use a hostname such as example.net');
+      return;
+    }
+    try {
+      if (TV.NavigationPolicy) TV.NavigationPolicy.assertLaunchAllowed(origin + '/');
+    } catch (err) {
+      toast(err && err.message ? err.message : 'This address is blocked.');
+      return;
+    }
+    S.updatePrefs({ liveWebsiteOrigin: origin });
+    syncLiveHost();
+    toast('Hostname saved');
+    if (route && route.name === 'settings') render(true);
+  }
   function restoreLiveWebsiteDefault() {
     if (!editor || editor.kind !== 'live-website') return;
     S.updatePrefs({ liveWebsiteOrigin: '' });
     closeEdit();
+    syncLiveHost();
     toast('Default website address restored');
     if (route && route.name === 'settings') render(true);
   }
@@ -463,6 +507,13 @@
     var parent = active && active.dataset.nav;
     switch (action) {
       case 'demo': openSource('demo'); break;
+      case 'settings': openStackedScreen('settings', N.stamp(N.curFocus)); break;
+      case 'input-diag': openStackedScreen('input-diag', N.stamp(N.curFocus)); break;
+      case 'diag-home': launcher(); break;
+      case 'save-host':
+        var hostInput = $(b.getAttribute('data-host-input') || 'live-host');
+        saveLiveHost(hostInput ? hostInput.value : '');
+        break;
       case 'catalog': if (S.feed()) openSource(S.feed()); else edit('catalog'); break;
       case 'live': live(); break;
       case 'live-shell-back': if (TV.LiveShell) TV.LiveShell.close(); break;
@@ -472,8 +523,8 @@
       case 'all': openAll(data.value); break;
       case 'categories': go('categories'); break;
       case 'setting': setting(data.setting); break;
-      case 'diag-press': if (TV.InputDiagnostics) TV.InputDiagnostics.press(); break;
-      case 'diag-cursor': if (TV.InputDiagnostics) TV.InputDiagnostics.toggleCursor(); break;
+      case 'diag-press': case 'diag-card': case 'diag-cursor': case 'diag-reset':
+        if (TV.InputDiagnostics) TV.InputDiagnostics.onAction(action); break;
       case 'about':
         var text = [item.title,item.genres.join(' · '),item.description,
           item.cast.length ? 'Cast   ' + item.cast.join(', ') : '',
@@ -516,7 +567,10 @@
     if (editor) return closeEdit();
     if (Player.isOpen()) return Player.back();
     if (TV.LiveShell && TV.LiveShell.isOpen()) return TV.LiveShell.close();
-    if (!route || route.name === 'home') return exit();
+    if (route && route.name === 'input-diag' && TV.InputDiagnostics) TV.InputDiagnostics.markBack();
+    if (!route) return exit();
+    if (route.name === 'home' && TV.Start && TV.Start.mode === 'demo') return launcher();
+    if (route.name === 'home') return exit();
     pop();
   }
   function init() {
@@ -542,6 +596,8 @@
   TV.App = { init:init, handleBack:back, showLauncher:launcher, toggleOptionsMenu:toggleOptionsMenu, toast:toast, ask:ask, sourceHint:sourceHint,
     onPlayerClosed:playbackClosed, inputEnter:function (input) {
       if (input.id === 'address') return submit();
+      if (input.id === 'live-host' || input.id === 'settings-live-host') return saveLiveHost(input.value);
+      if (input.id !== 'search-input') return;
       S.rememberQuery(input.value);
       N.setFocus(first('#results .poster-card') || first('.key-column [data-char]'));
     } };

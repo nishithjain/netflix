@@ -21,9 +21,17 @@
         <button id="btn-live" class="btn glass" data-focusable data-action="live" hidden>Open NetMirror Live</button>
         <button id="btn-demo" class="btn light" data-focusable data-action="demo" hidden>Developer demo</button>
         <button id="btn-catalog" class="btn glass" data-focusable data-action="catalog" hidden>My catalog</button>
+        <button id="btn-settings" class="btn glass" data-focusable data-action="settings" hidden>Settings</button>
+        <button id="btn-input-diag" class="btn glass" data-focusable data-action="input-diag" hidden>Input diagnostics</button>
         <button id="btn-live-diag" class="btn glass" data-focusable data-action="live-diag" hidden>Last Live diagnostics</button>
       </div>
+      <div id="live-host-row" class="live-host-row" hidden>
+        <label for="live-host">NetMirror hostname</label>
+        <input id="live-host" class="host-input" data-native-field data-focusable type="text" maxlength="253" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="example.net">
+        <button id="btn-save-host" class="btn glass" data-focusable data-action="save-host" data-host-input="live-host">Save</button>
+      </div>
       <p id="source-hint"></p>
+      <p id="splash-version"></p>
     </div>
   </section>
   <div id="app-shell" class="hidden">

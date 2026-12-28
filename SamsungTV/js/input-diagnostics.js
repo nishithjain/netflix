@@ -1,91 +1,207 @@
-/* Optional screen for checking remote, mouse, and text input inside this application. */
 (function (TV) {
   'use strict';
-  var presses = 0;
+  var attached = false;
   var cursorOn = false;
-  var cursor = { x: 960, y: 540 };
-  var listening = false;
+  var presses = 0;
+  var x = 960;
+  var y = 540;
+  var lines = [];
+  var lastSource = 'none';
+  var checks = {};
+  var NAMES = ['mousemove', 'mousedown', 'mouseup', 'click', 'pointerdown', 'pointerup', 'remote', 'enter', 'back', 'focus', 'input', 'blur'];
 
-  function root() { return document.getElementById('input-diag-root'); }
-  function setText(id, text) {
-    var el = document.getElementById(id);
-    if (el) el.textContent = text;
+  function $(id) { return document.getElementById(id); }
+  function resetChecks() {
+    NAMES.forEach(function (name) { checks[name] = 'idle'; });
   }
-  function noteFocus() {
+  resetChecks();
+
+  var paintQueued = false;
+  function note(kind, text) {
+    lines.unshift(new Date().toISOString().slice(11, 23) + ' ' + text);
+    lines = lines.slice(0, 10);
+    if (checks[kind] !== undefined) checks[kind] = 'pass';
+    if (paintQueued) return;
+    paintQueued = true;
+    var run = function () { paintQueued = false; paint(); };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else setTimeout(run, 16);
+  }
+  function pill(state) {
+    var label = state === 'pass' ? 'PASS' : state === 'fail' ? 'FAIL' : state === 'unknown' ? 'UNKNOWN' : 'NOT TESTED';
+    return '<span class="diag-pill ' + (state || 'idle') + '">' + label + '</span>';
+  }
+  function row(label, state) {
+    return '<div class="diag-row"><span>' + label + '</span>' + pill(state) + '</div>';
+  }
+  function paint() {
+    var box = $('diag-status');
+    if (!box) return;
+    var prefs = TV.Storage.getPrefs();
+    var platform = 'UNKNOWN';
+    try {
+      if (window.tizen && tizen.systeminfo) platform = 'Tizen API present';
+    } catch (_) { platform = 'UNKNOWN'; }
+    box.innerHTML =
+      row('Mouse support setting', TV.Config.POINTING_DEVICE_SUPPORT === 'enable' ? 'pass' : 'unknown') +
+      row('Mouse movement', checks.mousemove) +
+      row('Mouse down', checks.mousedown) +
+      row('Mouse up', checks.mouseup) +
+      row('Click', checks.click) +
+      row('Pointer down', checks.pointerdown) +
+      row('Pointer up', checks.pointerup) +
+      row('Remote key', checks.remote) +
+      row('Enter', checks.enter) +
+      row('Back', checks.back) +
+      row('Focus', checks.focus) +
+      row('Text input', checks.input) +
+      row('Blur', checks.blur) +
+      '<p class="diag-log">Pointer ' + x + ',' + y + ' · source ' + lastSource +
+      '<br>Screen input-diag · version ' + TV.Config.APP_VERSION +
+      '<br>Runtime ' + (TV.TizenBridge && TV.TizenBridge.isTizen() ? 'Tizen' : 'browser') +
+      ' · platform ' + platform +
+      '<br>Handoff ' + (prefs.liveHandoffMode || 'replace') +
+      '<br>Focus ' + focusName() + '<br>' + lines.join('<br>') + '</p>';
+  }
+  function focusName() {
     var el = document.activeElement;
-    var name = el && el.id ? el.id : (el ? el.tagName : 'none');
-    setText('diag-focus', name);
+    if (!el || el === document.body) return 'none';
+    return el.id || el.getAttribute('data-action') || el.tagName;
   }
-  function onKey(e) {
-    if (!root()) return;
-    setText('diag-key', (e.key || 'key') + ' / ' + e.keyCode);
+  function render() {
+    var cards = '';
+    var i;
+    for (i = 1; i <= 6; i++) cards += '<button class="btn glass diag-card" data-focusable data-action="diag-card">Focusable card ' + i + '</button>';
+    return '<h1>Input diagnostics</h1>' +
+      '<div class="diag-grid"><div class="diag-controls">' +
+      '<button id="diag-button" class="btn light" data-focusable data-action="diag-press">Test button · ' + presses + '</button>' +
+      '<label for="diag-email">Email</label><input id="diag-email" class="field" data-native-field type="email" autocomplete="off">' +
+      '<label for="diag-password">Password</label><input id="diag-password" class="field" data-native-field type="password" autocomplete="off">' +
+      '<label for="diag-text">Text</label><input id="diag-text" class="field" data-native-field type="text" autocomplete="off">' +
+      '<label for="diag-choice">Choice</label><select id="diag-choice" class="field" data-native-field><option>One</option><option>Two</option></select>' +
+      '<label class="diag-check"><input id="diag-check" data-focusable type="checkbox"> Checkbox</label>' +
+      '<div class="diag-scroll" tabindex="0" data-focusable>' + cards + '</div>' +
+      '<button class="btn glass" data-focusable data-action="diag-cursor">' + (cursorOn ? 'Hide virtual cursor' : 'Show virtual cursor') + '</button>' +
+      '<button class="btn glass" data-focusable data-action="diag-reset">Reset diagnostics</button>' +
+      '<button class="btn glass" data-focusable data-action="diag-home">Return to launcher</button>' +
+      '</div><div id="diag-status" class="diag-status"></div></div>' +
+      '<div id="input-cursor" hidden><small>virtual</small></div>';
   }
-  function onPointer(e) {
-    if (!root()) return;
-    setText('diag-pointer', e.type + ' ' + Math.round(e.clientX) + ',' + Math.round(e.clientY));
+  function mount() {
+    listen();
+    paint();
+    var first = $('diag-button');
+    if (first && TV.Navigation) TV.Navigation.setFocus(first);
   }
-  function onInput(e) {
-    if (!root() || !e.target || !e.target.hasAttribute('data-native-field')) return;
-    setText('diag-input', e.target.id + ' length ' + String(e.target.value || '').length);
+  function listen() {
+    if (attached) return;
+    attached = true;
+    ['mousemove', 'mousedown', 'mouseup', 'click', 'pointerdown', 'pointerup'].forEach(function (type) {
+      document.addEventListener(type, function (event) {
+        if (!$('screen-input-diag')) return;
+        if (!event.isTrusted) {
+          lastSource = 'virtual-cursor';
+          if (type === 'click') note('click', 'virtual cursor click');
+          return;
+        }
+        x = Math.round(event.clientX || x);
+        y = Math.round(event.clientY || y);
+        lastSource = 'mouse';
+        note(type, type + ' ' + x + ',' + y);
+        moveCursor();
+      }, true);
+    });
+    document.addEventListener('focusin', function (event) {
+      if (!$('screen-input-diag')) return;
+      note('focus', 'focus ' + ((event.target && (event.target.id || event.target.tagName)) || 'unknown'));
+    }, true);
+    document.addEventListener('focusout', function () {
+      if (!$('screen-input-diag')) return;
+      note('blur', 'blur');
+    }, true);
+    document.addEventListener('input', function (event) {
+      if (!$('screen-input-diag')) return;
+      var field = event.target;
+      if (!field || field.type === 'password') note('input', 'password length changed');
+      else note('input', (field.id || 'field') + ' length ' + String(field.value || '').length);
+    }, true);
   }
-  function placeCursor() {
-    var mark = document.getElementById('input-cursor');
-    if (!mark) return;
-    mark.hidden = !cursorOn;
-    mark.style.left = cursor.x + 'px';
-    mark.style.top = cursor.y + 'px';
+  function moveCursor() {
+    var cursor = $('input-cursor');
+    if (!cursor) return;
+    cursor.hidden = !cursorOn;
+    cursor.style.left = x + 'px';
+    cursor.style.top = y + 'px';
   }
-
-  TV.InputDiagnostics = {
-    render: function () {
-      return '<div class="page input-diag" id="input-diag-root"><h1>Input diagnostic</h1>' +
-        '<button type="button" class="btn light" data-focusable data-action="diag-press" id="diag-button">Test button</button>' +
-        '<label for="diag-email">Email</label><input class="field" id="diag-email" data-focusable data-native-field type="email" autocomplete="off">' +
-        '<label for="diag-password">Password</label><input class="field" id="diag-password" data-focusable data-native-field type="password" autocomplete="off">' +
-        '<label for="diag-choice">Choice</label><select id="diag-choice" data-focusable data-native-field><option>One</option><option>Two</option></select>' +
-        '<button type="button" class="btn glass" data-focusable data-action="diag-cursor" id="diag-cursor">Cursor off</button>' +
-        '<div class="diag-log"><div>Focus: <span id="diag-focus">none</span></div>' +
-        '<div>Key: <span id="diag-key">none</span></div>' +
-        '<div>Pointer: <span id="diag-pointer">none</span></div>' +
-        '<div>Field: <span id="diag-input">none</span></div>' +
-        '<div>Button presses: <span id="diag-presses">0</span></div></div>' +
-        '<div id="input-cursor" hidden></div></div>';
-    },
-    mount: function () {
-      presses = 0;
-      cursorOn = false;
-      noteFocus();
-      if (listening) return;
-      listening = true;
-      document.addEventListener('keydown', onKey, true);
-      document.addEventListener('keyup', onKey, true);
-      document.addEventListener('focusin', noteFocus);
-      document.addEventListener('pointerdown', onPointer, true);
-      document.addEventListener('click', onPointer, true);
-      document.addEventListener('input', onInput, true);
-    },
-    press: function () {
+  function handleKey(key) {
+    if (!$('screen-input-diag') || !cursorOn) return false;
+    var step = 48;
+    if (key === 'ArrowLeft') x -= step;
+    else if (key === 'ArrowRight') x += step;
+    else if (key === 'ArrowUp') y -= step;
+    else if (key === 'ArrowDown') y += step;
+    else if (key === 'Enter') {
+      lastSource = 'virtual-cursor';
+      note('enter', 'virtual cursor enter');
+      var hit = document.elementFromPoint(x, y);
+      if (hit && hit.click) hit.click();
+      return true;
+    } else return false;
+    x = Math.max(0, Math.min(1920, x));
+    y = Math.max(0, Math.min(1080, y));
+    lastSource = 'virtual-cursor';
+    note('remote', 'virtual cursor ' + key);
+    moveCursor();
+    return true;
+  }
+  function markEnter() {
+    if ($('screen-input-diag')) note('enter', 'enter');
+  }
+  function markBack() {
+    if ($('screen-input-diag')) note('back', 'back');
+  }
+  function markRemote(key) {
+    if ($('screen-input-diag') && !cursorOn) note('remote', 'remote ' + key);
+  }
+  function onAction(action) {
+    if (action === 'diag-press') {
       presses += 1;
-      setText('diag-presses', String(presses));
-    },
-    toggleCursor: function () {
-      cursorOn = !cursorOn;
-      var button = document.getElementById('diag-cursor');
-      if (button) button.textContent = cursorOn ? 'Cursor on' : 'Cursor off';
-      placeCursor();
-    },
-    handleKey: function (key) {
-      if (!cursorOn || !root()) return false;
-      var step = 40;
-      if (key === 'ArrowLeft') cursor.x -= step;
-      else if (key === 'ArrowRight') cursor.x += step;
-      else if (key === 'ArrowUp') cursor.y -= step;
-      else if (key === 'ArrowDown') cursor.y += step;
-      else return false;
-      cursor.x = Math.max(0, Math.min(window.innerWidth, cursor.x));
-      cursor.y = Math.max(0, Math.min(window.innerHeight, cursor.y));
-      placeCursor();
+      var button = $('diag-button');
+      if (button) button.textContent = 'Test button · ' + presses;
+      note('click', 'test button ' + presses);
       return true;
     }
+    if (action === 'diag-card') {
+      note('click', 'card');
+      return true;
+    }
+    if (action === 'diag-cursor') {
+      cursorOn = !cursorOn;
+      moveCursor();
+      note('remote', cursorOn ? 'virtual cursor on' : 'virtual cursor off');
+      return true;
+    }
+    if (action === 'diag-reset') {
+      presses = 0;
+      lines = [];
+      lastSource = 'none';
+      resetChecks();
+      ['diag-email', 'diag-password', 'diag-text'].forEach(function (id) { if ($(id)) $(id).value = ''; });
+      if ($('diag-check')) $('diag-check').checked = false;
+      var resetButton = $('diag-button');
+      if (resetButton) resetButton.textContent = 'Test button · 0';
+      paint();
+      return true;
+    }
+    return false;
+  }
+  TV.InputDiagnostics = {
+    render: render,
+    mount: mount,
+    handleKey: handleKey,
+    onAction: onAction,
+    markBack: markBack,
+    markEnter: markEnter,
+    markRemote: markRemote
   };
-})(window.NetMirrorTV);
+}(window.NetMirrorTV));

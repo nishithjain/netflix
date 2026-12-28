@@ -27,7 +27,10 @@
     var target = e.target;
     var input = target && target.tagName === 'INPUT';
     var nativeField = target && target.hasAttribute && target.hasAttribute('data-native-field');
-    if (nativeField && !back && !menuKey) return;
+    if (nativeField && !back && !menuKey) {
+      if ((key === 'Enter' || key === 'Select') && !e.repeat) TV.App.inputEnter(target);
+      return;
+    }
     var rootId = N.root().id;
     var spaceActivate = key === ' ' && !input && N.curFocus && N.curFocus.matches('[data-focusable]') &&
       !N.curFocus.hasAttribute('data-char') && rootId !== 'screen-player';
@@ -45,9 +48,14 @@
     }
     if (N.root().id === 'screen-player' && TV.Player.handleKey(key)) return;
     if (ok && input) { TV.App.inputEnter(target); return; }
-    if (ok) N.activateFocused();
+    if (ok) {
+      if (TV.InputDiagnostics && TV.InputDiagnostics.handleKey('Enter')) return;
+      if (TV.InputDiagnostics) TV.InputDiagnostics.markEnter();
+      N.activateFocused();
+    }
     else if (arrow) {
       if (TV.InputDiagnostics && TV.InputDiagnostics.handleKey(key)) return;
+      if (TV.InputDiagnostics) TV.InputDiagnostics.markRemote(key);
       N.move(key);
     }
   }

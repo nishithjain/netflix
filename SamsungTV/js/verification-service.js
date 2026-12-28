@@ -38,20 +38,31 @@
       if (TV.NavigationPolicy) TV.NavigationPolicy.assertLaunchAllowed(url);
       var host = '';
       try { host = new URL(url).hostname; } catch (_) { /* validated above */ }
+      var prefs = TV.Storage.getPrefs();
+      var overlayOpen = 'no';
+      try {
+        ['dialog-overlay','busy','editor','options-menu'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el && !el.classList.contains('hidden')) overlayOpen = id;
+        });
+      } catch (_) { overlayOpen = 'unknown'; }
       diag.writePreNavigationSummary({
         resolvedUrl: url,
         targetHostname: host,
-        widgetOrigin: location.origin
+        widgetOrigin: location.origin,
+        handoffMode: prefs.liveHandoffMode || 'replace',
+        mouseSupport: (TV.Config && TV.Config.POINTING_DEVICE_SUPPORT) || '',
+        overlayOpen: overlayOpen
       });
       diag.record('LIVE_NAVIGATION_REQUESTED', {
         resolvedUrl: url,
         targetHostname: host,
         widgetOrigin: location.origin,
-        message: 'Leaving widget document via location.replace'
+        message: 'Handoff ' + (prefs.liveHandoffMode || 'replace') + ' requested'
       });
       TV.Storage.updatePrefs({ lastLaunchMode: 'live' });
       try {
-        var handoff = TV.Storage.getPrefs().liveHandoffMode;
+        var handoff = prefs.liveHandoffMode;
         if (handoff === 'browser' && TV.TizenBridge && TV.TizenBridge.openExternalPage) {
           diag.record('LIVE_BROWSER_REQUESTED', {
             resolvedUrl: url,

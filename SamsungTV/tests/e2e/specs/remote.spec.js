@@ -36,9 +36,7 @@ test('D-pad navigates the launcher, cancels the site handoff and confirms exit s
   await go(page,'10009 L OK');
   await focused(page,'.hero [data-action=play]');
   await go(page,'10009');
-  await focused(page,'#dialog-cancel');
-  await go(page,'OK');
-  await focused(page,'.hero [data-action=play]');
+  await focused(page,'#btn-demo');
   await page.addScriptTag({path:path.join(__dirname,'../../navigation.test.js')});
 });
 

@@ -14,7 +14,9 @@ $cfg = Get-SamsungTvDeploymentConfig -ConfigPath $ConfigPath -TvIp $TvIp `
 $script:SdbExe = $cfg.SdbExe
 Write-Host "SamsungTV debug" -ForegroundColor Cyan
 Write-Host "Application: $($cfg.App.Id)"
+Write-Host "SDK: $($cfg.SdkPath)"
 Write-Host "TV: $($cfg.TvIp):$($cfg.Port)"
+Write-Host "Run this on the computer that can reach the television. It selects only the configured physical TV."
 Write-Host "This script reads only this computer's config\tv-config.json."
 
 $open = Test-TcpEndpoint -Ip $cfg.TvIp -Port $cfg.Port -TimeoutSeconds $cfg.TimeoutSec
@@ -26,6 +28,10 @@ if (-not $open) {
 }
 
 $connected = Connect-PhysicalSamsungTv -Config $cfg
+if ($connected.Serial -match '^(emulator-\d+|T-\d|T-samsung)') {
+    Write-Host "Refusing emulator serial $($connected.Serial). Configure the physical TV address." -ForegroundColor Red
+    exit 2
+}
 Write-Host "Connected: $($connected.Serial)" -ForegroundColor Green
 $debug = Invoke-NativeCommand -FilePath $cfg.SdbExe -CommandArguments @('-s', $connected.Serial, 'shell', '0', 'debug', $cfg.App.Id)
 Write-Host $debug.Output

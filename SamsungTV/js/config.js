@@ -5,7 +5,8 @@
   global.NetMirrorTV = global.NetMirrorTV || {};
 
   global.NetMirrorTV.Config = {
-    APP_VERSION: '1.3.0',
+    APP_VERSION: '1.3.1',
+    POINTING_DEVICE_SUPPORT: 'enable',
     DESIGN_WIDTH: 1920,
     DESIGN_HEIGHT: 1080,
     /** Tizen TV minimum assumed when model is unknown (documented in README). */

@@ -22,6 +22,10 @@
     S.savePrefs(p);
     apply();
   }
+  function currentHost() {
+    try { return new URL(TV.VerificationService.getConfiguredLiveSite()).hostname; }
+    catch (_) { return ''; }
+  }
   function render() {
     var p = S.getPrefs(), cat = TV.ContentProvider.get();
     function row(key, name, value) {
@@ -35,6 +39,10 @@
       row('playerFitMode','Picture size') + row('quality','Video quality') + row('captions','Subtitles when available') +
       row('autoNext','Play next episode') + (cat.demo ? row('demoSource','Demo media') : '') +
       row('input-diag','Input diagnostic','Open') +
+      (TV.Start.site ? '<label class="host-label" for="settings-live-host">NetMirror hostname</label>' +
+        '<input id="settings-live-host" class="host-input" data-native-field data-focusable type="text" maxlength="253" spellcheck="false" autocomplete="off" autocapitalize="off" value="' +
+        V.esc(currentHost()) + '">' +
+        V.btn('save-host','Save hostname','', 'data-host-input="settings-live-host"') : '') +
       '</div><div><h2>Sources</h2>' + row('refresh','Refresh catalog',cat.name) +
       (TV.Start.mode === 'demo' ? row('sources','Change source') + row('catalog','Connect a catalog','HTTPS') +
       (S.feed() ? row('forget','Forget catalog address') : '') : '') +

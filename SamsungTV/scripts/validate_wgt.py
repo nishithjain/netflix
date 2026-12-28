@@ -91,6 +91,9 @@ def validate(path):
         require(manifest.find("{*}profile").attrib["name"] == "tv-samsung", "Wrong profile")
         require(app.attrib["required_version"] == "6.0", "Check minimum version")
         require(manifest.find("{*}content").attrib["src"] == "index.html", "Wrong entry")
+        setting = manifest.find("{http://tizen.org/ns/widgets}setting")
+        mouse = setting.attrib.get("pointing-device-support") if setting is not None else ""
+        require(mouse == "enable", "Mouse support is not explicitly enabled")
         page = Entry()
         page.feed(z.read("index.html").decode("utf-8"))
         require(page.files <= files, "Missing " + str(page.files - files))
@@ -114,7 +117,8 @@ def validate(path):
         a = check_digests(z, "author-signature.xml", payload)
         d = check_digests(z, "signature1.xml", payload | {"author-signature.xml"})
         print(f"PASS {path.name}, {manifest.attrib['version']}, {mode}, {len(files)} entries, "
-              f"{a} author and {d} distributor file digests. Device trust untested.")
+              f"{a} author and {d} distributor file digests. "
+              f"pointing-device-support={mouse}. Device trust untested.")
 
 
 if __name__ == "__main__":

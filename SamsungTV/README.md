@@ -1,6 +1,6 @@
 # NetMirror TV for Samsung Tizen
 
-Version 1.3.0 · web widget · minimum Tizen 6.0 · Tizen Studio project `SamsungTV`
+Version 1.3.1 · web widget · minimum Tizen 6.0 · Tizen Studio project `SamsungTV`
 
 Use this source tree for future edits. Import the folder `SamsungTV`. The IDE project name in `.project` is `SamsungTV`. The installed application ID remains `N8tMirr0r1.SamsungTVFixed` and the package ID remains `N8tMirr0r1`, which is the identity already installed on the Samsung TV emulator. Do not create a second copy of the project.
 
@@ -57,7 +57,7 @@ The same command rebuilds, signs, installs, and launches on later edits. Details
 |---|---|
 | Developer demo | Five titles from the uploaded project with new illustrative artwork. Every Play sample action uses the same roughly five-second silent flower clip. The local clip is available at two actual resolutions with descriptive English WebVTT. |
 | Connect catalog | A public, operator-authorized HTTPS JSON document in the format below. A successful connection is remembered on this device. Refresh or forget it in Settings. |
-| Open NetMirror Live | A confirmation followed by a request to open the existing external site. Its availability, sign-in, remote control and playback depend on the website and TV. Reopen the widget to return. |
+| Open NetMirror Live | A confirmation followed by a request to open the saved external site. Change the hostname in the launcher box when the site address moves. Sign-in and playback stay on that site. Reopen the widget to return. |
 | Operator build | Starts directly in the supplied catalog. Omits demo titles, sample files, demo images and the external site launcher. |
 
 The original public demo links can be enabled in Settings for compatibility checks. Availability varies. The default local clip avoids an external dependency. Nothing in this widget signs in to a content service on your behalf.
@@ -66,7 +66,7 @@ The original public demo links can be enabled in Settings for compatibility chec
 
 Move with the D-pad. OK activates the focused control. Up from the first row of controls reaches the header. Search supports letters, numbers, Space, Delete and Clear. Selecting a result opens its details. A plus saves to My List and the heart toggles Liked.
 
-Back closes the current overlay, leaves playback or returns to the previous screen. Back on Home asks before exiting. Escape emulates Back in a desktop browser. The transport keys and on-screen controls support play/pause, stop, fast-forward and rewind when the device sends those keys. Focus the timeline and press Left or Right to seek ten seconds. Speed is available for HTML video. Quality, subtitle and audio menus depend on the supplied media and player capabilities.
+Back closes the current overlay, leaves playback or returns to the previous screen. Back on the demo home returns to the launcher. Back on the launcher asks before exiting. Escape emulates Back in a desktop browser. The transport keys and on-screen controls support play/pause, stop, fast-forward and rewind when the device sends those keys. Focus the timeline and press Left or Right to seek ten seconds. Speed is available for HTML video. Quality, subtitle and audio menus depend on the supplied media and player capabilities.
 
 ## Catalog specification
 
@@ -115,5 +115,5 @@ Alternatively set `TV_CHROME` to the full path of an installed H.264-capable Chr
 - [Implementation and file changes](IMPLEMENTATION_REPORT.md)
 - [Build, regression, playback and device test results](TEST_REPORT.md)
 
-Files under `docs/` describe older releases. Follow this README for 1.3.0.
+Files under `docs/` include older release notes. The current widget version is 1.3.1.
 

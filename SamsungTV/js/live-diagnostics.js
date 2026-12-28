@@ -78,7 +78,10 @@
       targetHostname: detail.targetHostname || hostnameFrom(detail.resolvedUrl),
       widgetOrigin: detail.widgetOrigin || (typeof location !== 'undefined' ? location.origin : ''),
       onLine: onlineState(),
-      leavingWidget: true
+      leavingWidget: true,
+      handoffMode: detail.handoffMode || '',
+      mouseSupport: detail.mouseSupport || '',
+      overlayOpen: detail.overlayOpen || 'no'
     };
     persist();
   }
@@ -98,6 +101,9 @@
       lines.push('  Hostname: ' + (sess.summary.targetHostname || ''));
       lines.push('  navigator.onLine: ' + sess.summary.onLine);
       lines.push('  Leaving widget: ' + (sess.summary.leavingWidget ? 'yes' : 'no'));
+      lines.push('  Handoff: ' + (sess.summary.handoffMode || 'unknown'));
+      lines.push('  Mouse support setting: ' + (sess.summary.mouseSupport || 'unknown'));
+      lines.push('  App overlay open: ' + (sess.summary.overlayOpen || 'unknown'));
       lines.push('');
     }
     lines.push('Events (' + (sess.events ? sess.events.length : 0) + ')');
