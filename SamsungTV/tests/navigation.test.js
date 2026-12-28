@@ -29,12 +29,12 @@
   document.body.appendChild(a);
   document.body.appendChild(b);
   var previous = Nav.curFocus;
-  try {
-
-  Nav.curFocus = a;
   var orig = Nav.getFocusable;
-  Nav.getFocusable = function () { return [a, b]; };
-  var next = Nav.findNext('ArrowRight');
+  var next;
+  try {
+    Nav.curFocus = a;
+    Nav.getFocusable = function () { return [a, b]; };
+    next = Nav.findNext('ArrowRight');
   } finally {
     Nav.getFocusable = orig;
     Nav.curFocus = previous;

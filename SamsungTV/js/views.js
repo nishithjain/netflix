@@ -52,7 +52,7 @@
       '</span>' + nav('search','Search', true) + nav('history','History',true) + nav('settings','Settings',true) + '</div>';
   }
   function progress(entry) {
-    if (!entry || !(entry.duration > 0)) return '';
+    if (!entry || entry.duration <= 0) return '';
     var n = Math.max(0, Math.min(100, Math.round(entry.position * 100 / entry.duration))) || 0;
     return '<span class="watch-bar"><i style="width:' + n + '%"></i></span>';
   }

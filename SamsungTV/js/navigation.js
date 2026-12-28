@@ -82,7 +82,9 @@
       }
       var best, score = Infinity;
       list.forEach(function (el) {
-        if (cur === el || !!el.closest('header') !== !!nav) return;
+        var elInHeader = !!el.closest('header');
+        var curInHeader = !!nav;
+        if (cur === el || elInHeader !== curInHeader) return;
         if (neighbor && (!neighbor.contains(el) || !el.closest('.rail'))) return;
         var r = el.getBoundingClientRect();
         var dx = r.left + r.width/2 - cx, dy = r.top + r.height/2 - cy;

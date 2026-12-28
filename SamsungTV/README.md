@@ -4,6 +4,19 @@ Version 1.3.0 · web widget · minimum Tizen 6.0 · Tizen Studio project `Samsun
 
 Use this source tree for future edits. The archive folder is named `SamsungTV`. Its IDE name and application ID match the project that already launched on the Samsung 10.0 emulator. Keep a backup of the earlier project. Only one project named `SamsungTVFixed` can be imported into a single Tizen Studio workspace. PowerShell can work directly from the new folder with no import.
 
+### Tizen Studio Problems panel
+
+JavaScript validation in Tizen Studio uses **JSHint** with legacy defaults (required block braces, no modern syntax in tests). This repo ships project-level IDE settings:
+
+| File | Purpose |
+|------|---------|
+| `.jshintrc` | ECMAScript 11, browser/Tizen globals, `curly: false` to match the app’s brace style |
+| `.jshintignore` | Excludes `tests/`, `scripts/`, `.buildResult/` from JSHint |
+| `.settings/.jsdtscope` | JSDT source exclusion for the same non-widget paths |
+| `.settings/org.eclipse.wst.css.core.prefs` | CSS3 profile; ignore unknown properties/values (custom properties, Grid, `object-fit`) |
+
+After pulling changes, use **Project → Clean…** on `SamsungTVFixed`, or close and re-import the project. Playwright specs under `tests/e2e/` are not part of the WGT; they remain runnable via `cd tests/e2e && npx playwright test`.
+
 ## Run on the Windows laptop
 
 If your existing setup already launched the app, keep it. For a new Windows x64 machine using Studio 6.1, choose the [Web IDE installer](https://download.tizen.org/sdk/Installer/tizen-studio_6.1/web-ide_Tizen_Studio_6.1_windows-64.exe) and install Samsung TV Extensions, the desired TV emulator image and Samsung Certificate Extension in Package Manager. See [Samsung TV SDK setup](https://developer.samsung.com/smarttv/develop/getting-started/setting-up-sdk/installing-tv-sdk.html).

@@ -53,21 +53,29 @@
         try { resolve(JSON.parse(txt)); }
         catch (_) { reject(new Error('The catalog is not readable JSON.')); }
       }
-      if (local && location.protocol !== 'https:' && location.protocol !== 'http:') {
-        var bundled = embedded(path);
-        if (bundled) { parse(bundled); return; }
+      function xhrText(getUrl, badStatusMsg, unavailableMsg) {
         var x = new XMLHttpRequest();
-        x.open('GET', url, true);
+        x.open('GET', getUrl, true);
         x.timeout = 12000;
         x.onload = function () {
           if (x.status === 0 || x.status === 200) parse(x.responseText);
-          else reject(new Error('The bundled catalog could not be opened.'));
+          else reject(new Error(badStatusMsg));
         };
-        x.onerror = x.ontimeout = function () { reject(new Error('The bundled catalog is unavailable.')); };
+        x.onerror = x.ontimeout = function () { reject(new Error(unavailableMsg)); };
         x.send();
+      }
+      if (local && location.protocol !== 'https:' && location.protocol !== 'http:') {
+        var bundled = embedded(path);
+        if (bundled) { parse(bundled); return; }
+        xhrText(url, 'The bundled catalog could not be opened.', 'The bundled catalog is unavailable.');
         return;
       }
-      var ac = new AbortController();
+      var AC = typeof window.AbortController === 'function' ? window.AbortController : null;
+      if (!AC || typeof fetch !== 'function') {
+        xhrText(url, 'Catalog returned HTTP error.', 'Catalog request timed out.');
+        return;
+      }
+      var ac = new AC();
       var timer = setTimeout(function () { ac.abort(); }, 12000);
       fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
         cache: 'no-cache', signal: ac.signal }).then(function (r) {

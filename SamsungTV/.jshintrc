@@ -1,0 +1,19 @@
+{
+  "browser": true,
+  "devel": true,
+  "esversion": 11,
+  "strict": true,
+  "undef": true,
+  "unused": true,
+  "curly": false,
+  "eqeqeq": true,
+  "eqnull": true,
+  "asi": true,
+  "sub": true,
+  "maxerr": false,
+  "globals": {
+    "tizen": false,
+    "webapis": false,
+    "NetMirrorTV": true
+  }
+}
