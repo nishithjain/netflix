@@ -8,4 +8,8 @@ assert.ok(/pointing-device-support="enable"/.test(xml));
 assert.ok(/version="1\.3\.1"/.test(xml));
 assert.ok(/APP_VERSION:\s*'1\.3\.1'/.test(config));
 assert.ok(/POINTING_DEVICE_SUPPORT:\s*'enable'/.test(config));
+const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+assert.ok(app.includes("C.POINTING_DEVICE_SUPPORT === 'disable' ? 'Mouse Disabled' : 'Mouse Enabled'"));
+assert.ok(app.includes("NetMirror TV ' + C.APP_VERSION + ' | ' + mouseLabel"));
+assert.ok(!/splash-version'\)\.textContent[\s\S]{0,120}getPrefs/.test(app));
 console.log('input-config.test.js passed');

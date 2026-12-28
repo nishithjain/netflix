@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 test('launcher opens Settings and Input diagnostics, and demo Back returns', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#splash-version')).toContainText('1.3.1');
+  await expect(page.locator('#splash-version')).toHaveText('NetMirror TV 1.3.1 | Mouse Enabled');
   await expect(page.locator('#btn-settings')).toBeVisible();
   await expect(page.locator('#btn-input-diag')).toBeVisible();
   await page.locator('#btn-settings').click();

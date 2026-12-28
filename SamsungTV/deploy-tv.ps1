@@ -8,7 +8,9 @@ param(
     [switch]$Logs,
     [string]$TvIp,
     [string]$SecurityProfile,
-    [string]$ConfigPath
+    [string]$ConfigPath,
+    [ValidateSet('Enabled','Disabled')]
+    [string]$MouseMode = 'Enabled'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -45,7 +47,7 @@ try {
     }
 
     $targetLabel = if ($BuildOnly) { 'Build only' } elseif ($PackageOnly) { 'Package only' } elseif ($CheckOnly) { 'Check only' } else { 'Physical Samsung TV' }
-    Write-DeployBanner -Config $cfg -TargetLabel $targetLabel
+    Write-DeployBanner -Config $cfg -TargetLabel $targetLabel -MouseMode $MouseMode
 
     Write-Host '[1/9] Validating configuration' -ForegroundColor Cyan
     Write-Host '[2/9] Checking Tizen SDK' -ForegroundColor Cyan
@@ -95,11 +97,12 @@ DUID authorization has not been verified from this computer.
 
     Write-Host '[6/9] Building application' -ForegroundColor Cyan
     if ($cfg.Build) {
-        & "$PSScriptRoot\build.ps1"
+        & "$PSScriptRoot\build.ps1" -MouseMode $MouseMode
         if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw "build.ps1 exited with $LASTEXITCODE" }
         Set-Status 'Build' 'PASS'
     } elseif ($cfg.Sign -or $cfg.Install) {
         Assert-ExistingBuildOutput -BuildResult $cfg.BuildResult
+        Assert-BuildMouseMode -BuildResult $cfg.BuildResult -MouseMode $MouseMode
         Write-Host 'Using the existing .buildResult.'
         Set-Status 'Build' 'SKIPPED'
     }
@@ -117,7 +120,7 @@ DUID authorization has not been verified from this computer.
         Assert-WgtIsSafe -WgtPath $wgt.FullName
         $validator = Join-Path $cfg.ProjectRoot 'scripts\validate_wgt.py'
         if (Get-Command python -ErrorAction SilentlyContinue) {
-            & python $validator $wgt.FullName
+            & python $validator $wgt.FullName --mouse (ConvertTo-MouseSupportValue $MouseMode)
             if ($LASTEXITCODE -ne 0) { throw 'WGT validation failed.' }
         }
         Set-Status 'Signing' 'PASS'

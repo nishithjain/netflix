@@ -62,7 +62,7 @@ def check_digests(z, sig, wanted):
     return len(found)
 
 
-def validate(path):
+def validate(path, expected_mouse="enable"):
     with ZipFile(path) as z:
         entries = z.namelist()
         files = set(entries)
@@ -93,7 +93,10 @@ def validate(path):
         require(manifest.find("{*}content").attrib["src"] == "index.html", "Wrong entry")
         setting = manifest.find("{http://tizen.org/ns/widgets}setting")
         mouse = setting.attrib.get("pointing-device-support") if setting is not None else ""
-        require(mouse == "enable", "Mouse support is not explicitly enabled")
+        require(mouse == expected_mouse, "Expected pointing-device-support=" + expected_mouse)
+        script = z.read("js/config.js").decode("utf-8")
+        require("POINTING_DEVICE_SUPPORT: '" + expected_mouse + "'" in script,
+                "Packaged mouse label does not match config.xml")
         page = Entry()
         page.feed(z.read("index.html").decode("utf-8"))
         require(page.files <= files, "Missing " + str(page.files - files))
@@ -124,4 +127,6 @@ def validate(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wgt", type=Path)
-    validate(parser.parse_args().wgt)
+    parser.add_argument("--mouse", choices=("enable", "disable"), default="enable")
+    args = parser.parse_args()
+    validate(args.wgt, args.mouse)

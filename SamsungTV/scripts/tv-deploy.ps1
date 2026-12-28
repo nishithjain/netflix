@@ -494,8 +494,63 @@ function Remove-OldDeployLogs {
         Remove-Item -Force -ErrorAction SilentlyContinue
 }
 
+function ConvertTo-MouseSupportValue {
+    param([string]$MouseMode)
+    switch ($MouseMode) {
+        'Enabled' { return 'enable' }
+        'Disabled' { return 'disable' }
+        'enable' { return 'enable' }
+        'disable' { return 'disable' }
+        default { throw "Mouse mode must be Enabled or Disabled. Received '$MouseMode'." }
+    }
+}
+
+function Set-StagedMouseSupport {
+    param([string]$StageRoot, [string]$MouseMode)
+    $value = ConvertTo-MouseSupportValue $MouseMode
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    $configPath = Join-Path $StageRoot 'config.xml'
+    $config = [System.IO.File]::ReadAllText($configPath)
+    if ([regex]::Matches($config, 'pointing-device-support="(?:enable|disable)"').Count -ne 1) {
+        throw 'Staged config.xml must contain exactly one pointing-device-support attribute.'
+    }
+    $config = [regex]::Replace($config, 'pointing-device-support="(?:enable|disable)"', ('pointing-device-support="' + $value + '"'), 1)
+    [System.IO.File]::WriteAllText($configPath, $config, $utf8)
+    $scriptPath = Join-Path $StageRoot 'js\config.js'
+    $script = [System.IO.File]::ReadAllText($scriptPath)
+    if ([regex]::Matches($script, "POINTING_DEVICE_SUPPORT:\s*'(?:enable|disable)'").Count -ne 1) {
+        throw 'Staged js/config.js must contain exactly one POINTING_DEVICE_SUPPORT value.'
+    }
+    $script = [regex]::Replace($script, "POINTING_DEVICE_SUPPORT:\s*'(?:enable|disable)'", ("POINTING_DEVICE_SUPPORT: '" + $value + "'"), 1)
+    [System.IO.File]::WriteAllText($scriptPath, $script, $utf8)
+    return $value
+}
+
+function Get-BuildMouseSupport {
+    param([string]$BuildResult)
+    $path = Join-Path $BuildResult 'config.xml'
+    if (-not (Test-Path -LiteralPath $path)) { throw "Built config.xml was not found at $path" }
+    [xml]$manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath $path
+    $settings = @($manifest.SelectNodes("//*[local-name()='setting']"))
+    if ($settings.Count -ne 1) { throw "Built config.xml has $($settings.Count) tizen:setting elements." }
+    return [string]$settings[0].GetAttribute('pointing-device-support')
+}
+
+function Assert-BuildMouseMode {
+    param([string]$BuildResult, [string]$MouseMode)
+    $expected = ConvertTo-MouseSupportValue $MouseMode
+    $actual = Get-BuildMouseSupport -BuildResult $BuildResult
+    if ($actual -ne $expected) {
+        throw "Existing build has pointing-device-support=$actual, but -MouseMode $MouseMode requires $expected. Rebuild before installing."
+    }
+    $script = [System.IO.File]::ReadAllText((Join-Path $BuildResult 'js\config.js'))
+    if ($script -notmatch ("POINTING_DEVICE_SUPPORT:\s*'" + [regex]::Escape($expected) + "'")) {
+        throw "Existing js/config.js does not match -MouseMode $MouseMode."
+    }
+}
+
 function Write-DeployBanner {
-    param($Config, [string]$TargetLabel)
+    param($Config, [string]$TargetLabel, [string]$MouseMode = 'Enabled')
     Write-Host '====================================================' -ForegroundColor Cyan
     Write-Host '        Samsung Smart TV Deployment' -ForegroundColor Cyan
     Write-Host '====================================================' -ForegroundColor Cyan
@@ -506,6 +561,7 @@ function Write-DeployBanner {
     Write-Host ("Target            {0}" -f $TargetLabel)
     Write-Host ("TV IP             {0}" -f $(if ($Config.TvIp) { $Config.TvIp } else { '(not required)' }))
     Write-Host ("Security Profile  {0}" -f $(if ($Config.SecurityProfile) { $Config.SecurityProfile } else { '(not required)' }))
+    Write-Host ("Mouse mode        {0}" -f $MouseMode)
     Write-Host ''
 }
 

@@ -1,17 +1,24 @@
 param(
     [switch]$Optimize,
     [string]$CatalogPath,
-    [string]$MediaDirectory
+    [string]$MediaDirectory,
+    [ValidateSet('Enabled','Disabled')]
+    [string]$MouseMode = 'Enabled'
 )
 
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/scripts/tizen-config.ps1"
+. "$PSScriptRoot/scripts/tv-deploy.ps1"
 Assert-TizenCli
 if ($MediaDirectory -and -not $CatalogPath) { throw '-MediaDirectory requires -CatalogPath.' }
 if ($env:OS -ne 'Windows_NT' -and ($ProjectRoot.Contains("'") -or $ProjectRoot.Contains('$('))) {
     throw 'Choose a plain path for the Tizen CLI.'
 }
 # Stage exactly the runtime inputs. Never recursively package the working tree.
+$sourceConfig = Join-Path $ProjectRoot 'config.xml'
+$sourceScript = Join-Path $ProjectRoot 'js\config.js'
+$sourceConfigHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $sourceConfig).Hash
+$sourceScriptHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $sourceScript).Hash
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) ('nmtv-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage -ErrorAction Stop | Out-Null
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -59,6 +66,8 @@ try {
             Copy-Item -LiteralPath $pocDir -Destination (Join-Path $stage 'assets/poc') -Recurse
         }
     }
+    $mouseValue = Set-StagedMouseSupport -StageRoot $stage -MouseMode $MouseMode
+    Write-Host "Staged pointing-device-support: $mouseValue" -ForegroundColor Cyan
     # File-based runtimes can deny local XHR. Include inert data only, with no executable script.
     $embedded = @{}
     $assetsPath = Join-Path $stage 'assets'
@@ -96,7 +105,18 @@ try {
         Remove-Item -Recurse -Force -LiteralPath $BuildResult
     }
     Copy-Item -LiteralPath $outPath -Destination $BuildResult -Recurse -Force
-    Write-Host "[OK] Web build output: $BuildResult" -ForegroundColor Green
+    $builtMouse = Get-BuildMouseSupport -BuildResult $BuildResult
+    if ($builtMouse -ne $mouseValue) { throw "Built config.xml has pointing-device-support=$builtMouse, expected $mouseValue." }
+    $builtScript = [IO.File]::ReadAllText((Join-Path $BuildResult 'js\config.js'))
+    if ($builtScript -notmatch ("POINTING_DEVICE_SUPPORT:\s*'" + [regex]::Escape($mouseValue) + "'")) {
+        throw 'Built js/config.js does not match the staged mouse configuration.'
+    }
+    Write-Host "[OK] Web build output: $BuildResult ($MouseMode)" -ForegroundColor Green
 } finally {
-    Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
+    if ($stage) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
+    $afterConfig = (Get-FileHash -Algorithm SHA256 -LiteralPath $sourceConfig).Hash
+    $afterScript = (Get-FileHash -Algorithm SHA256 -LiteralPath $sourceScript).Hash
+    if ($afterConfig -ne $sourceConfigHash -or $afterScript -ne $sourceScriptHash) {
+        throw 'Source config.xml or js/config.js changed during the build. The mouse override must stay in the temporary stage.'
+    }
 }

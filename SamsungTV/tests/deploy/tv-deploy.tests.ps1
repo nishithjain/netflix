@@ -118,5 +118,35 @@ if ($cli) {
     }
 } else { Write-Host 'SKIP  missing security profile (Tizen CLI not found)' -ForegroundColor Yellow }
 
+Check 'mouse override changes only the temporary stage' {
+    $dir = Join-Path ([System.IO.Path]::GetTempPath()) ('nmtv-mouse-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path (Join-Path $dir 'js') | Out-Null
+    $sourceConfig = Join-Path $root 'config.xml'
+    $sourceScript = Join-Path $root 'js\config.js'
+    Copy-Item -LiteralPath $sourceConfig -Destination (Join-Path $dir 'config.xml')
+    Copy-Item -LiteralPath $sourceScript -Destination (Join-Path $dir 'js\config.js')
+    $beforeConfig = (Get-FileHash -Algorithm SHA256 -LiteralPath $sourceConfig).Hash
+    $beforeScript = (Get-FileHash -Algorithm SHA256 -LiteralPath $sourceScript).Hash
+    $disabled = Set-StagedMouseSupport -StageRoot $dir -MouseMode 'Disabled'
+    if ($disabled -ne 'disable') { throw $disabled }
+    $stagedConfig = [IO.File]::ReadAllText((Join-Path $dir 'config.xml'))
+    $stagedScript = [IO.File]::ReadAllText((Join-Path $dir 'js\config.js'))
+    if ($stagedConfig -notmatch 'pointing-device-support="disable"') { throw 'disable was not written to staged config.xml' }
+    if ([regex]::Matches($stagedConfig, 'pointing-device-support=').Count -ne 1) { throw 'duplicate mouse setting' }
+    if ($stagedScript -notmatch "POINTING_DEVICE_SUPPORT:\s*'disable'") { throw 'disable was not written to staged config.js' }
+    $enabled = Set-StagedMouseSupport -StageRoot $dir -MouseMode 'Enabled'
+    if ($enabled -ne 'enable') { throw $enabled }
+    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $sourceConfig).Hash -ne $beforeConfig) { throw 'source config.xml changed' }
+    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $sourceScript).Hash -ne $beforeScript) { throw 'source js/config.js changed' }
+    Remove-Item -LiteralPath $dir -Recurse -Force
+}
+ExpectThrow 'unknown mouse mode is rejected' 'Enabled or Disabled' {
+    $dir = Join-Path ([System.IO.Path]::GetTempPath()) ('nmtv-mouse-bad-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path (Join-Path $dir 'js') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $root 'config.xml') -Destination (Join-Path $dir 'config.xml')
+    Copy-Item -LiteralPath (Join-Path $root 'js\config.js') -Destination (Join-Path $dir 'js\config.js')
+    try { Set-StagedMouseSupport -StageRoot $dir -MouseMode 'Sometimes' } finally { Remove-Item -LiteralPath $dir -Recurse -Force }
+}
+
 Write-Host "Deployment unit checks: $passed passed, $failed failed"
 if ($failed) { exit 1 }

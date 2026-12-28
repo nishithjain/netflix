@@ -89,7 +89,8 @@
     $('btn-settings').hidden = false;
     $('btn-input-diag').hidden = false;
     $('btn-live-diag').hidden = !TV.LiveDiagnostics.getLastSession();
-    $('splash-version').textContent = 'NetMirror TV ' + C.APP_VERSION;
+    var mouseLabel = C.POINTING_DEVICE_SUPPORT === 'disable' ? 'Mouse Disabled' : 'Mouse Enabled';
+    $('splash-version').textContent = 'NetMirror TV ' + C.APP_VERSION + ' | ' + mouseLabel;
     syncLiveHost();
     N.setFocus($(S.feed() ? 'btn-catalog' : 'btn-demo'));
   }
