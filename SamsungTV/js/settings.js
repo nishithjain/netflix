@@ -36,7 +36,8 @@
       '</div><div><h2>Sources</h2>' + row('refresh','Refresh catalog',cat.name) +
       (TV.Start.mode === 'demo' ? row('sources','Change source') + row('catalog','Connect a catalog','HTTPS') +
       (S.feed() ? row('forget','Forget catalog address') : '') : '') +
-      (TV.Start.site ? row('origin','Website address',p.contentOrigin || TV.Start.site) + row('live','Open NetMirror Live') : '') +
+      (TV.Start.site ? row('origin','Website address',p.contentOrigin || TV.Start.site) + row('live','Open NetMirror Live') +
+      (S.getLiveDiagnosticSession() ? row('live-diag','Last Live diagnostics','View report') : '') : '') +
       '<h2>Privacy</h2>' + row('clear-continue','Clear Continue watching') + row('clear-history','Clear history') +
       row('clear-search','Clear recent searches') + '</div></div><p class="footnote">NetMirror TV ' + TV.Config.APP_VERSION +
       ' · ' + (TV.TizenBridge.isAvPlaySupported() ? 'AVPlay + HTML5' : 'HTML5') + ' · ' +

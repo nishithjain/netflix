@@ -43,7 +43,8 @@
       MY_LIST: 'nmtv_mylist',
       CONTINUE: 'nmtv_continue',
       AUTH: 'nmtv_auth',
-      HISTORY: 'nmtv_history'
+      HISTORY: 'nmtv_history',
+      LIVE_DIAG: 'nmtv_live_diag'
     },
     CONTENT_SOURCE: {
       DEMO: 'demo',

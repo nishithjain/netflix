@@ -73,7 +73,12 @@
     $('btn-demo').hidden = false;
     $('btn-catalog').hidden = false;
     $('btn-catalog').textContent = S.feed() ? 'Open my catalog' : 'Connect catalog';
+    $('btn-live-diag').hidden = !TV.LiveDiagnostics.getLastSession();
     N.setFocus($(S.feed() ? 'btn-catalog' : 'btn-demo'));
+  }
+  function showLiveDiagnosticReport() {
+    var report = TV.LiveDiagnostics.formatSession(TV.LiveDiagnostics.getLastSession());
+    ask('Last Live diagnostics', report, 'Done', '', function () {});
   }
   function sourceHint(id) {
     $('source-hint').textContent = id === 'btn-live' ? 'Opens an external website. Sign-in and playback are handled there.' :
@@ -81,16 +86,53 @@
       'Explore the TV controls with demo titles and a short sample clip.';
   }
   function live() {
+    var diag = TV.LiveDiagnostics;
+    diag.beginSession();
+    diag.record('LIVE_REQUESTED', {});
     var url;
-    try { url = Verify.getContentEntryUrl(); }
-    catch (_) { toast('Check the HTTPS address in Settings.'); return; }
-    if (!url) return;
-    if (!Bridge.getNetworkConnected()) { toast('Reconnect to the internet to open the website.'); return; }
-    ask('Open the external site?', new URL(url).hostname + ' will handle sign-in and playback. Reopen this app to return to your local library.',
+    try {
+      url = Verify.getContentEntryUrl();
+      diag.record('LIVE_URL_RESOLVED', {
+        resolvedUrl: url,
+        targetHostname: new URL(url).hostname
+      });
+    } catch (err) {
+      diag.record('LIVE_NAVIGATION_ERROR', {
+        message: err && err.message ? err.message : String(err)
+      });
+      TV.ErrorHandler.notify(err, 'live.url_resolve');
+      toast('Check the HTTPS address in Settings.');
+      return;
+    }
+    if (!url) {
+      diag.record('LIVE_NAVIGATION_ERROR', { message: 'Resolved URL is empty.' });
+      return;
+    }
+    var host = new URL(url).hostname;
+    diag.record('LIVE_NETWORK_CHECK', {
+      targetHostname: host,
+      message: 'Bridge.getNetworkConnected=' + (Bridge.getNetworkConnected() ? 'true' : 'false') +
+        '; navigator.onLine=' + diag.onlineState()
+    });
+    if (!Bridge.getNetworkConnected()) {
+      diag.record('LIVE_NAVIGATION_ERROR', { message: 'Network gate reported offline.' });
+      toast('Reconnect to the internet to open the website.');
+      return;
+    }
+    ask('Open the external site?', host + ' will handle sign-in and playback. Reopen this app to return to your local library.',
       'Open site','Stay',function (yes) {
-        if (yes) {
-          try { Verify.launchLiveApplication(); }
-          catch (_) { toast('Could not open the website on this device.'); }
+        if (!yes) return;
+        diag.record('LIVE_CONFIRMATION_ACCEPTED', { targetHostname: host });
+        diag.record('LIVE_LAUNCH_STARTED', { targetHostname: host, resolvedUrl: url });
+        try {
+          Verify.launchLiveApplication();
+        } catch (err) {
+          diag.record('LIVE_NAVIGATION_ERROR', {
+            targetHostname: host,
+            message: err && err.message ? err.message : String(err)
+          });
+          TV.ErrorHandler.notify(err, 'live.launch');
+          toast('Could not open the website on this device.');
         }
       },true);
   }
@@ -251,6 +293,7 @@
     if (k === 'origin') return edit(k, S.getPrefs().contentOrigin || TV.Start.site);
     if (k === 'catalog') return edit(k, S.feed());
     if (k === 'live') return live();
+    if (k === 'live-diag') return showLiveDiagnosticReport();
     if (k === 'refresh') return openSource(P.get().source);
     var clears = {
       'clear-continue':['Continue watching',function () { S.setContinue([]); }],
@@ -307,6 +350,7 @@
       case 'demo': openSource('demo'); break;
       case 'catalog': if (S.feed()) openSource(S.feed()); else edit('catalog'); break;
       case 'live': live(); break;
+      case 'live-diag': showLiveDiagnosticReport(); break;
       case 'refresh': openSource(P.get().source); break;
       case 'all': openAll(data.value); break;
       case 'categories': go('categories'); break;

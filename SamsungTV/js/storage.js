@@ -99,6 +99,8 @@
       try { return TV.NetMirrorClient.publicAddress(read('nmtv_catalog', '')); }
       catch (_) { return ''; }
     },
-    setFeed: function (url) { write('nmtv_catalog', url); }
+    setFeed: function (url) { write('nmtv_catalog', url); },
+    getLiveDiagnosticSession: function () { return read(K.LIVE_DIAG, null); },
+    saveLiveDiagnosticSession: function (session) { write(K.LIVE_DIAG, session); }
   };
 })(window.NetMirrorTV);

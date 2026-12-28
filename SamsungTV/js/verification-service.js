@@ -12,9 +12,37 @@
     },
     launchLiveApplication: function () {
       var url = this.getContentEntryUrl();
-      if (!url || navigator.onLine === false) throw new Error('The site needs an internet connection.');
+      var diag = TV.LiveDiagnostics;
+      if (!url || navigator.onLine === false) {
+        throw new Error('The site needs an internet connection.');
+      }
+      var host = '';
+      try { host = new URL(url).hostname; } catch (_) { /* validated above */ }
+      diag.writePreNavigationSummary({
+        resolvedUrl: url,
+        targetHostname: host,
+        widgetOrigin: location.origin
+      });
+      diag.record('LIVE_NAVIGATION_REQUESTED', {
+        resolvedUrl: url,
+        targetHostname: host,
+        widgetOrigin: location.origin,
+        message: 'Leaving widget document via location.replace'
+      });
       TV.Storage.updatePrefs({ lastLaunchMode: 'live' });
-      location.replace(url);
+      try {
+        if (typeof window !== 'undefined' && typeof window.__NMTV_TEST_LIVE_REPLACE__ === 'function') {
+          window.__NMTV_TEST_LIVE_REPLACE__(url);
+          return;
+        }
+        location.replace(url);
+      } catch (err) {
+        diag.record('LIVE_NAVIGATION_ERROR', {
+          targetHostname: host,
+          message: err && err.message ? err.message : String(err)
+        });
+        throw err;
+      }
     }
   };
 })(window.NetMirrorTV);
