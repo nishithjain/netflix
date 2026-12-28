@@ -2,11 +2,30 @@
   'use strict';
   // This is a document handoff. The widget has no authority to verify a site user.
   TV.VerificationService = {
-    getContentEntryUrl: function () {
+    isLiveEntryExperiment: function () {
+      var exp = TV.Config && TV.Config.LIVE_ENTRY_EXPERIMENT;
+      return !!(exp && exp.enabled && exp.site);
+    },
+    getLiveEntryLabel: function () {
+      var exp = TV.Config && TV.Config.LIVE_ENTRY_EXPERIMENT;
+      return exp && exp.enabled && exp.label ? String(exp.label) : '';
+    },
+    liveEntrySource: function () {
+      var exp = TV.Config && TV.Config.LIVE_ENTRY_EXPERIMENT;
+      if (exp && exp.enabled && exp.site) {
+        return { site: exp.site, path: exp.path || '/', experimental: true };
+      }
       var s = TV.Start || {};
-      if (!s.site) return '';
-      var origin = TV.NetMirrorClient.publicAddress(TV.Storage.getPrefs().contentOrigin || s.site, true);
-      var u = new URL(s.path || '/', origin);
+      return { site: s.site, path: s.path || '/', experimental: false };
+    },
+    getContentEntryUrl: function () {
+      var src = this.liveEntrySource();
+      if (!src.site) return '';
+      var exp = TV.Config && TV.Config.LIVE_ENTRY_EXPERIMENT;
+      var originInput = (src.experimental && exp && exp.ignoreContentOrigin) ?
+        src.site : (TV.Storage.getPrefs().contentOrigin || src.site);
+      var origin = TV.NetMirrorClient.publicAddress(originInput, true);
+      var u = new URL(src.path || '/', origin);
       if (u.origin !== origin || u.username || u.password) throw new Error('Invalid site address.');
       return u.href;
     },

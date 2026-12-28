@@ -62,11 +62,17 @@ function run() {
   TV.Storage.updatePrefs({ contentOrigin: '' });
 
   const url = TV.VerificationService.getContentEntryUrl();
-  assert.equal(url, 'https://net89.cc/mobile/home?app=1');
+  assert.equal(url, 'https://net77.cc/');
+  assert.equal(TV.VerificationService.isLiveEntryExperiment(), true);
+
+  TV.Config.LIVE_ENTRY_EXPERIMENT.enabled = false;
+  const legacyUrl = TV.VerificationService.getContentEntryUrl();
+  assert.equal(legacyUrl, 'https://net89.cc/mobile/home?app=1');
+  TV.Config.LIVE_ENTRY_EXPERIMENT.enabled = true;
 
   TV.LiveDiagnostics.beginSession();
   TV.LiveDiagnostics.record('LIVE_REQUESTED', {});
-  TV.LiveDiagnostics.record('LIVE_URL_RESOLVED', { resolvedUrl: url, targetHostname: 'net89.cc' });
+  TV.LiveDiagnostics.record('LIVE_URL_RESOLVED', { resolvedUrl: url, targetHostname: 'net77.cc' });
   TV.VerificationService.launchLiveApplication();
 
   assert.equal(replaceCalls.length, 1);
@@ -92,6 +98,7 @@ function run() {
   const restored = reloaded.window.NetMirrorTV.LiveDiagnostics.getLastSession();
   assert.equal(restored.summary.resolvedUrl, url);
 
+  TV.Config.LIVE_ENTRY_EXPERIMENT.enabled = false;
   try {
     TV.Storage.updatePrefs({ contentOrigin: 'https://user@evil.test/' });
     TV.VerificationService.getContentEntryUrl();
@@ -100,6 +107,7 @@ function run() {
     assert.match(err.message, /HTTPS/i);
   }
   TV.Storage.updatePrefs({ contentOrigin: '' });
+  TV.Config.LIVE_ENTRY_EXPERIMENT.enabled = true;
 
   sandbox.navigator.onLine = false;
   try {

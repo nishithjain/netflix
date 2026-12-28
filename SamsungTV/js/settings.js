@@ -42,7 +42,13 @@
       row('clear-search','Clear recent searches') + '</div></div><p class="footnote">NetMirror TV ' + TV.Config.APP_VERSION +
       ' · ' + (TV.TizenBridge.isAvPlaySupported() ? 'AVPlay + HTML5' : 'HTML5') + ' · ' +
       (cat.demo ? 'Demo titles use sample clips. ' : '') + (TV.Start.site ? TV.Authentication.getStatusLabel() : 'Playback data stays on this device.') +
-      '</p></div>';
+      '</p>' +
+      (TV.VerificationService && TV.VerificationService.isLiveEntryExperiment() ?
+        '<p class="footnote live-experiment-note">' + TV.VerificationService.getLiveEntryLabel() +
+        ' — Live opens ' + (function () {
+          try { return TV.VerificationService.getContentEntryUrl(); } catch (_) { return 'configured entry'; }
+        })() + '. Set Config.LIVE_ENTRY_EXPERIMENT.enabled to false to restore assets/start.json.</p>' : '') +
+      '</div>';
   }
   TV.Settings = { render: render, change: change, loadAndApply: apply };
 })(window.NetMirrorTV);

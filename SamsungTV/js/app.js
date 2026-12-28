@@ -74,6 +74,18 @@
     $('btn-catalog').hidden = false;
     $('btn-catalog').textContent = S.feed() ? 'Open my catalog' : 'Connect catalog';
     $('btn-live-diag').hidden = !TV.LiveDiagnostics.getLastSession();
+    var expNote = $('live-experiment-note');
+    if (expNote) {
+      if (Verify.isLiveEntryExperiment()) {
+        expNote.hidden = false;
+        expNote.textContent = Verify.getLiveEntryLabel() + ' — entry ' + (function () {
+          try { return Verify.getContentEntryUrl(); } catch (_) { return 'unavailable'; }
+        })();
+      } else {
+        expNote.hidden = true;
+        expNote.textContent = '';
+      }
+    }
     N.setFocus($(S.feed() ? 'btn-catalog' : 'btn-demo'));
   }
   function showLiveDiagnosticReport() {
@@ -81,14 +93,18 @@
     ask('Last Live diagnostics', report, 'Done', '', function () {});
   }
   function sourceHint(id) {
-    $('source-hint').textContent = id === 'btn-live' ? 'Opens an external website. Sign-in and playback are handled there.' :
+    $('source-hint').textContent = id === 'btn-live' ?
+      (Verify.isLiveEntryExperiment() ?
+        Verify.getLiveEntryLabel() + '. Opens the external site root; sign-in and playback are handled there.' :
+        'Opens an external website. Sign-in and playback are handled there.') :
       id === 'btn-catalog' ? 'Browse an authorized catalog from your own HTTPS address.' :
       'Explore the TV controls with demo titles and a short sample clip.';
   }
   function live() {
     var diag = TV.LiveDiagnostics;
     diag.beginSession();
-    diag.record('LIVE_REQUESTED', {});
+    diag.record('LIVE_REQUESTED', Verify.isLiveEntryExperiment() ?
+      { message: Verify.getLiveEntryLabel() } : {});
     var url;
     try {
       url = Verify.getContentEntryUrl();
@@ -119,7 +135,11 @@
       toast('Reconnect to the internet to open the website.');
       return;
     }
-    ask('Open the external site?', host + ' will handle sign-in and playback. Reopen this app to return to your local library.',
+    var confirmBody = host + ' will handle sign-in and playback. Reopen this app to return to your local library.';
+    if (Verify.isLiveEntryExperiment()) {
+      confirmBody = '[' + Verify.getLiveEntryLabel() + ']\n' + url + '\n\n' + confirmBody;
+    }
+    ask('Open the external site?', confirmBody,
       'Open site','Stay',function (yes) {
         if (!yes) return;
         diag.record('LIVE_CONFIRMATION_ACCEPTED', { targetHostname: host });

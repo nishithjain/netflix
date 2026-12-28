@@ -42,13 +42,13 @@ test('Live acceptance records diagnostics and requests navigation', async ({ pag
   await page.locator('#dialog-confirm').click();
   const log = await page.evaluate(() => window.__nmtvReadReplaceLog());
   expect(log.length).toBeGreaterThanOrEqual(1);
-  expect(log[0]).toBe('https://net89.cc/mobile/home?app=1');
+  expect(log[0]).toBe('https://net77.cc/');
   const session = await page.evaluate(() => JSON.parse(localStorage.getItem('nmtv_live_diag')));
   const names = session.events.map((e) => e.name);
   expect(names).toContain('LIVE_CONFIRMATION_ACCEPTED');
   expect(names).toContain('LIVE_LAUNCH_STARTED');
   expect(names).toContain('LIVE_NAVIGATION_REQUESTED');
-  expect(session.summary.resolvedUrl).toBe('https://net89.cc/mobile/home?app=1');
+  expect(session.summary.resolvedUrl).toBe('https://net77.cc/');
 });
 
 test('Offline gate blocks launch and records error', async ({ page, context }) => {
@@ -68,6 +68,7 @@ test('Invalid saved origin shows toast and diagnostic error', async ({ page }) =
     localStorage.setItem('nmtv_prefs', JSON.stringify({ contentOrigin: 'https://user@bad.example/' }));
   });
   await openLauncher(page);
+  await page.evaluate(() => { window.NetMirrorTV.Config.LIVE_ENTRY_EXPERIMENT.enabled = false; });
   await page.locator('#btn-live').click();
   await expect(page.locator('#global-toast')).toContainText('HTTPS');
   const session = await page.evaluate(() => JSON.parse(localStorage.getItem('nmtv_live_diag')));
@@ -82,5 +83,5 @@ test('Diagnostics survive reload and open from splash', async ({ page }) => {
   await expect(page.locator('#btn-live-diag')).toBeVisible();
   await page.locator('#btn-live-diag').click();
   await expect(page.locator('#dialog-message')).toContainText('LIVE_NAVIGATION_REQUESTED');
-  await expect(page.locator('#dialog-message')).toContainText('net89.cc/mobile/home?app=1');
+  await expect(page.locator('#dialog-message')).toContainText('https://net77.cc/');
 });

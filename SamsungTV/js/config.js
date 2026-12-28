@@ -49,6 +49,21 @@
     CONTENT_SOURCE: {
       DEMO: 'demo',
       LIBRARY: 'library'
+    },
+    /**
+     * Controlled Live entry experiment (Android reference). Set enabled to false to
+     * restore packaged assets/start.json Live URL (site + path).
+     */
+    LIVE_ENTRY_EXPERIMENT: {
+      enabled: true,
+      label: 'Experimental Live entry (Android reference)',
+      site: 'https://net77.cc',
+      path: '/',
+      ignoreContentOrigin: true,
+      restoreReference: {
+        site: 'https://net89.cc',
+        path: '/mobile/home?app=1'
+      }
     }
   };
 })(typeof window !== 'undefined' ? window : this);

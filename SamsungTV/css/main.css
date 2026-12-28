@@ -49,6 +49,7 @@ button.light.nm-tv-focus,button.play-main.nm-tv-focus { background:var(--red); c
 .launch-options { display:flex; align-items:center; }
 .launch-options .btn { margin-right:25px; }
 #source-hint { margin:40px 0 0 4px; color:#e4e5ec; font-size:24px; }
+.live-experiment-note { margin:20px 0 0; max-width:900px; color:#f5c16c; font-size:22px; line-height:1.4; }
 .overlay { background:rgba(3,5,10,.86); z-index:12; }
 .panel { padding:56px; background:var(--panel); border-radius:28px; width:850px; border:1px solid #ffffff29; box-shadow:0 30px 120px #0009; }
 .panel h2 { font-size:42px; margin-bottom:17px; }
