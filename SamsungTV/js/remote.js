@@ -8,14 +8,26 @@
     var key = keyNames[e.keyCode] || e.key;
     if (e.isComposing) return;
     var menuKey = key === 'Menu' || e.keyCode === 18;
+    var back = ['Escape','Back','GoBack','BrowserBack','Backspace'].indexOf(key) >= 0;
+    if (TV.LiveShell && TV.LiveShell.isOpen()) {
+      if (menuKey) {
+        e.preventDefault();
+        if (!e.repeat) TV.App.toggleOptionsMenu();
+      } else if (back) {
+        e.preventDefault();
+        if (!e.repeat) TV.LiveShell.close();
+      }
+      return;
+    }
     if (menuKey) {
       e.preventDefault();
       if (!e.repeat) TV.App.toggleOptionsMenu();
       return;
     }
-    var back = ['Escape','Back','GoBack','BrowserBack','Backspace'].indexOf(key) >= 0;
     var target = e.target;
     var input = target && target.tagName === 'INPUT';
+    var nativeField = target && target.hasAttribute && target.hasAttribute('data-native-field');
+    if (nativeField && !back && !menuKey) return;
     var rootId = N.root().id;
     var spaceActivate = key === ' ' && !input && N.curFocus && N.curFocus.matches('[data-focusable]') &&
       !N.curFocus.hasAttribute('data-char') && rootId !== 'screen-player';
@@ -34,7 +46,10 @@
     if (N.root().id === 'screen-player' && TV.Player.handleKey(key)) return;
     if (ok && input) { TV.App.inputEnter(target); return; }
     if (ok) N.activateFocused();
-    else if (arrow) N.move(key);
+    else if (arrow) {
+      if (TV.InputDiagnostics && TV.InputDiagnostics.handleKey(key)) return;
+      N.move(key);
+    }
   }
   TV.Remote = {
     init:function () {

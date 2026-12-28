@@ -16,7 +16,7 @@
   function sandboxValue() {
     var prefs = TV.Storage.getPrefs();
     if (prefs.liveShellSandbox === false) return null;
-    return 'allow-scripts allow-same-origin allow-forms';
+    return 'allow-scripts allow-same-origin allow-forms allow-popups';
   }
 
   function log(channel, message, detail) {
@@ -41,8 +41,11 @@
     setVisible('screen-splash', false);
     setVisible('app-shell', false);
     setVisible('screen-live-shell', true);
-    var back = $('btn-live-shell-back');
-    if (back && TV.Navigation) TV.Navigation.setFocus(back);
+    var frame = $('live-shell-frame');
+    if (frame) {
+      frame.tabIndex = 0;
+      frame.focus();
+    }
   }
 
   function hideShell() {

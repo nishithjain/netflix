@@ -51,7 +51,17 @@
       });
       TV.Storage.updatePrefs({ lastLaunchMode: 'live' });
       try {
-        if (TV.Storage.getPrefs().liveHandoffMode === 'shell' && TV.LiveShell) {
+        var handoff = TV.Storage.getPrefs().liveHandoffMode;
+        if (handoff === 'browser' && TV.TizenBridge && TV.TizenBridge.openExternalPage) {
+          diag.record('LIVE_BROWSER_REQUESTED', {
+            resolvedUrl: url,
+            targetHostname: host,
+            message: 'Opening the TV browser. The widget keeps running.'
+          });
+          TV.TizenBridge.openExternalPage(url);
+          return;
+        }
+        if (handoff === 'shell' && TV.LiveShell) {
           diag.record('LIVE_SHELL_REQUESTED', {
             resolvedUrl: url,
             targetHostname: host,
@@ -64,6 +74,7 @@
           window.__NMTV_TEST_LIVE_REPLACE__(url);
           return;
         }
+        if (TV.TizenBridge) TV.TizenBridge.unregisterRemoteKeys();
         location.replace(url);
       } catch (err) {
         diag.record('LIVE_NAVIGATION_ERROR', {

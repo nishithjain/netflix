@@ -286,6 +286,7 @@
       case 'search': return V.search(route);
       case 'library': return V.library(route);
       case 'settings': return TV.Settings.render();
+      case 'input-diag': return TV.InputDiagnostics.render();
       case 'categories':
         return '<div class="page"><h1>Categories</h1><div class="category-grid">' +
           cat.rows.slice(0,route.limit).map(function (r,i) {
@@ -317,6 +318,7 @@
     var initial = route.name === 'search' ? page.querySelector('[data-char]') :
       page.querySelector('[data-action=tab].chosen, [data-action=season].chosen');
     N.restore(state && state.key, initial || page.querySelector('[data-focusable]') || first('header .active'));
+    if (route.name === 'input-diag' && TV.InputDiagnostics) TV.InputDiagnostics.mount(page);
     updateTop();
   }
   function updateTop() { $('nm-tv-topbar').classList.toggle('solid',$('main-viewport').scrollTop > 48); }
@@ -406,6 +408,7 @@
     if (k === 'catalog') return edit(k, S.feed());
     if (k === 'live') return live();
     if (k === 'live-diag') return showLiveDiagnosticReport();
+    if (k === 'input-diag') return go('input-diag');
     if (k === 'refresh') return openSource(P.get().source);
     var clears = {
       'clear-continue':['Continue watching',function () { S.setContinue([]); }],
@@ -469,6 +472,8 @@
       case 'all': openAll(data.value); break;
       case 'categories': go('categories'); break;
       case 'setting': setting(data.setting); break;
+      case 'diag-press': if (TV.InputDiagnostics) TV.InputDiagnostics.press(); break;
+      case 'diag-cursor': if (TV.InputDiagnostics) TV.InputDiagnostics.toggleCursor(); break;
       case 'about':
         var text = [item.title,item.genres.join(' · '),item.description,
           item.cast.length ? 'Cast   ' + item.cast.join(', ') : '',

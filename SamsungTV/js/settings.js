@@ -6,7 +6,7 @@
     playerFitMode: [['fit','Fit'],['fill','Fill']],
     quality: [['auto','Source default'],['high','Highest available'],['low','Lowest available']],
     demoSource: [['local','Offline sample'],['original','Original sample links']],
-    liveHandoffMode: [['replace','Full page'],['shell','Iframe shell (POC)']]
+    liveHandoffMode: [['replace','Full page'],['shell','Iframe shell (POC)'],['browser','Samsung Internet']]
   };
   function apply() {
     var p = S.getPrefs();
@@ -34,6 +34,7 @@
       '<h2>Appearance &amp; playback</h2>' + row('theme','Theme') + row('reduceMotion','Reduce motion') +
       row('playerFitMode','Picture size') + row('quality','Video quality') + row('captions','Subtitles when available') +
       row('autoNext','Play next episode') + (cat.demo ? row('demoSource','Demo media') : '') +
+      row('input-diag','Input diagnostic','Open') +
       '</div><div><h2>Sources</h2>' + row('refresh','Refresh catalog',cat.name) +
       (TV.Start.mode === 'demo' ? row('sources','Change source') + row('catalog','Connect a catalog','HTTPS') +
       (S.feed() ? row('forget','Forget catalog address') : '') : '') +

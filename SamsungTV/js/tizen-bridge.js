@@ -15,27 +15,40 @@
       }
     },
 
+    remoteKeyNames: [
+      'Menu',
+      'MediaPlay',
+      'MediaPause',
+      'MediaPlayPause',
+      'MediaStop',
+      'MediaFastForward',
+      'MediaRewind'
+    ],
+
     registerRemoteKeys: function () {
-      if (!this.isTizen()) return;
-      try {
-        var dev = tizen.tvinputdevice;
-        var keys = [
-          'Menu',
-          'MediaPlay',
-          'MediaPause',
-          'MediaPlayPause',
-          'MediaStop',
-          'MediaFastForward',
-          'MediaRewind'
-        ];
-        keys.forEach(function (k) {
-          try {
-            dev.registerKey(k);
-          } catch (err) { /* optional key */ }
+      this.eachRemoteKey('registerKey');
+    },
+
+    unregisterRemoteKeys: function () {
+      this.eachRemoteKey('unregisterKey');
+    },
+
+    eachRemoteKey: function (method) {
+      if (!this.isTizen() || !tizen.tvinputdevice || !tizen.tvinputdevice[method]) return;
+      this.remoteKeyNames.forEach(function (name) {
+        try { tizen.tvinputdevice[method](name); } catch (err) { /* optional key */ }
+      });
+    },
+
+    openExternalPage: function (url) {
+      if (this.isTizen() && tizen.ApplicationControl && tizen.application && tizen.application.launchAppControl) {
+        var control = new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/view', url);
+        tizen.application.launchAppControl(control, null, function () {}, function () {
+          console.warn('[SamsungTV][Navigation] TV browser did not open');
         });
-      } catch (e) {
-        console.warn('tvinputdevice.registerKey failed', e);
+        return;
       }
+      location.href = url;
     },
 
     exitApp: function () {
