@@ -66,4 +66,9 @@ button.light.nm-tv-focus,button.play-main.nm-tv-focus { background:var(--red); c
 @keyframes spin { to { transform:rotate(360deg); } }
 .toast { position:absolute; z-index:36; bottom:68px; left:50%; transform:translateX(-50%); max-width:1400px; background:white; color:#12141a;
   font-size:25px; font-weight:700; padding:18px 35px; border-radius:var(--curve); box-shadow:0 10px 40px #0009; }
+#screen-live-shell { position:absolute; left:0; top:0; width:100%; height:100%; z-index:20; background:#000; display:flex; flex-direction:column; }
+#screen-live-shell.hidden { display:none; }
+#live-shell-frame { flex:1; width:100%; border:0; background:#000; }
+.live-shell-bar { display:flex; align-items:center; justify-content:space-between; padding:20px 40px; background:rgba(8,9,13,.92); }
+.live-shell-status { font-size:22px; color:#c8cad4; }
 

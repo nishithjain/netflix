@@ -37,15 +37,19 @@ After a successful installation, launch the app.
 
 The install script builds from this folder, signs with your local profile and checks a temporary copy named `NetMirrorTV.wgt` before transfer. Your signed file stays in `.buildResult\NetMirror TV.wgt`. Do not pass `-SkipBuild` on the first run. The separate WGT provided with the handoff is an SDK test build. It does not carry your Samsung certificate. Samsung's [emulator installation policy](https://developer.samsung.com/smarttv/develop/getting-started/using-sdk/tv-emulator/application-install-policy.html) applies.
 
-Use `TIZEN_STUDIO` if the SDK is installed outside `C:\tizen-studio`. On a physical TV, enable developer mode, authorize that TV in the Samsung distributor profile and use the TV's local IP. Choose this device in place of an emulator target.
+Use `TIZEN_STUDIO` if the SDK is installed outside `C:\tizen-studio`. For a physical television, enable Developer Mode, put the TV address in `config\tv-config.json`, and add that TV's DUID to the Samsung distributor certificate. Then run:
 
 ```powershell
-$tv = Read-Host "TV address"
-.\connect-tv.ps1 -TvIp $tv
-.\install-tv.ps1 -TvIp $tv -DeviceName "" -SecurityProfile "SamsungTVDev"
+.\deploy-tv.ps1
 ```
 
-After installation run `.\run-tv.ps1 -TvIp $tv -DeviceName ""`. A certificate profile that worked on the emulator may need an updated distributor certificate for a physical TV. Keep the author identity for upgrades. Keep certificate files, keys and passwords outside the repository.
+The same command rebuilds, signs, installs, and launches on later edits. Details, certificate steps, and the other switches are in [docs/PHYSICAL_TV_DEPLOYMENT.md](docs/PHYSICAL_TV_DEPLOYMENT.md).
+
+```powershell
+.\connect-tv.ps1
+.\install-tv.ps1 -SecurityProfile "SamsungTVDev"
+.\run-tv.ps1
+```
 
 ## Choose a source
 

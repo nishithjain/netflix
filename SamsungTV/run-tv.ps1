@@ -1,27 +1,25 @@
 param(
-    [Parameter(Mandatory = $false)]
-    [string]$TvIp = $env:SAMSUNG_TV_IP,
-    [Parameter(Mandatory = $false)]
-    [string]$DeviceName = $env:TIZEN_TARGET_DEVICE,
-    [string]$AppId = ''
+    [string]$TvIp,
+    [string]$DeviceName,
+    [string]$AppId,
+    [string]$ConfigPath
 )
 
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\scripts\tizen-config.ps1"
-Assert-TizenCli
+. "$PSScriptRoot\scripts\tv-deploy.ps1"
 
-if (-not $AppId) {
-    [xml]$manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $ProjectRoot 'config.xml')
-    $app = $manifest.SelectSingleNode("/*[local-name()='widget']/*[local-name()='application' and namespace-uri()='http://tizen.org/ns/widgets']")
-    if (-not $app) { throw 'No tizen:application in config.xml' }
-    $AppId = $app.GetAttribute('id')
-    if (-not $AppId) { throw 'No application ID in config.xml' }
+$cfg = Get-SamsungTvDeploymentConfig -ConfigPath $ConfigPath -TvIp $TvIp `
+    -BoundTvIp:($PSBoundParameters.ContainsKey('TvIp')) -RequireTv:(-not $DeviceName) -RequireSdk
+$script:TizenCli = $cfg.TizenCli
+$script:SdbExe = $cfg.SdbExe
+if (-not $AppId) { $AppId = $cfg.App.Id }
+if ($DeviceName) {
+    $ran = Invoke-NativeCommand -FilePath $cfg.TizenCli -CommandArguments @('run','-t',$DeviceName,'-p',$AppId)
+} else {
+    $connected = Connect-PhysicalSamsungTv -Config $cfg
+    $ran = Invoke-NativeCommand -FilePath $cfg.TizenCli -CommandArguments @('run','-s',$connected.Serial,'-p',$AppId)
 }
-
-$deviceArgs = Get-TargetArguments -DeviceName $DeviceName -TvIp $TvIp
-Write-Host "Launching $AppId"
-& $TizenCli run @deviceArgs -p $AppId
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "Launch failed. Install first: .\install-tv.ps1" -ForegroundColor Red
-    exit $LASTEXITCODE
-}
+Write-Host $ran.Output
+if ($ran.ExitCode -ne 0) { throw "Launch failed with exit $($ran.ExitCode). Install first with .\deploy-tv.ps1 or .\install-tv.ps1." }
+Write-Host "[OK] Launched $AppId" -ForegroundColor Green

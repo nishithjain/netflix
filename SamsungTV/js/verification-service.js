@@ -20,6 +20,9 @@
       }
     },
     getContentEntryUrl: function () {
+      if (typeof window !== 'undefined' && window.__NMTV_TEST_SHELL_ENTRY__) {
+        return String(window.__NMTV_TEST_SHELL_ENTRY__);
+      }
       var origin = TV.NetMirrorClient.publicAddress(this.getConfiguredLiveSite(), true);
       var path = (TV.Start && TV.Start.path) || '/';
       var u = new URL(path, origin);
@@ -48,6 +51,15 @@
       });
       TV.Storage.updatePrefs({ lastLaunchMode: 'live' });
       try {
+        if (TV.Storage.getPrefs().liveHandoffMode === 'shell' && TV.LiveShell) {
+          diag.record('LIVE_SHELL_REQUESTED', {
+            resolvedUrl: url,
+            targetHostname: host,
+            message: 'Widget retains document; site shown in iframe (experimental)'
+          });
+          TV.LiveShell.open(url);
+          return;
+        }
         if (typeof window !== 'undefined' && typeof window.__NMTV_TEST_LIVE_REPLACE__ === 'function') {
           window.__NMTV_TEST_LIVE_REPLACE__(url);
           return;

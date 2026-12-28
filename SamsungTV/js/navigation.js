@@ -2,7 +2,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   function root() {
-    var order = ['dialog-overlay','busy','editor','player-track-menu','screen-player','options-menu','screen-splash','app-shell'];
+    var order = ['dialog-overlay','busy','editor','player-track-menu','screen-live-shell','screen-player','options-menu','screen-splash','app-shell'];
     for (var i=0; i<order.length; i++) {
       var x = $(order[i]);
       if (x && !x.hidden && !x.classList.contains('hidden')) return x;

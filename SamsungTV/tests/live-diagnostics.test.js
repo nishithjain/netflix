@@ -55,6 +55,7 @@ function run() {
     'js/netmirror-client.js',
     'js/live-diagnostics.js',
     'js/navigation-policy.js',
+    'js/live-shell.js',
     'js/verification-service.js'
   ]);
 
@@ -118,7 +119,19 @@ function run() {
   assert.equal(TV.NavigationPolicy.decide('https://1xbet.com.evil.test/').action, 'allow');
   assert.equal(TV.NavigationPolicy.decide('https://not1xbet.com/').action, 'allow');
   assert.equal(TV.NavigationPolicy.decide('javascript:alert(1)').action, 'block');
-  TV.Storage.updatePrefs({ liveWebsiteOrigin: '' });
+  TV.Storage.updatePrefs({ liveWebsiteOrigin: '', liveHandoffMode: 'replace' });
+
+  replaceCalls.length = 0;
+  var shellRouted = false;
+  TV.Storage.updatePrefs({ liveHandoffMode: 'shell' });
+  TV.LiveShell.open = function (url) {
+    shellRouted = true;
+    assert.match(url, /net77\.cc/);
+  };
+  TV.VerificationService.launchLiveApplication();
+  assert.equal(shellRouted, true);
+  assert.equal(replaceCalls.length, 0);
+  TV.Storage.updatePrefs({ liveHandoffMode: 'replace' });
 
   sandbox.navigator.onLine = false;
   try {

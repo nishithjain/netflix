@@ -12,7 +12,7 @@ http.createServer((req,res)=>{
   if (name === '/') name = '/index.html';
   const file = path.resolve(root,'.'+name);
   const dest = path.relative(root,file).split(path.sep).join('/');
-  if(!/^(index\.html|icon\.png|(?:assets|js|css)\/[\w./-]+)$/.test(dest) ||
+  if(!/^(index\.html|icon\.png|(?:assets\/poc\/[\w./-]+|assets\/[\w./-]+|js\/[\w./-]+|css\/[\w./-]+))$/.test(dest) ||
      !type[path.extname(file)] || !['HEAD','GET'].includes(req.method)) return res.writeHead(404).end();
   fs.stat(file,(error,stat)=>{
     if (error || !stat.isFile()) return res.writeHead(404).end();

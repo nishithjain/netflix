@@ -462,6 +462,7 @@
       case 'demo': openSource('demo'); break;
       case 'catalog': if (S.feed()) openSource(S.feed()); else edit('catalog'); break;
       case 'live': live(); break;
+      case 'live-shell-back': if (TV.LiveShell) TV.LiveShell.close(); break;
       case 'live-diag': showLiveDiagnosticReport(); break;
       case 'option': runOption(data.option); break;
       case 'refresh': openSource(P.get().source); break;
@@ -509,6 +510,7 @@
     if (N.root().id === 'busy') return;
     if (editor) return closeEdit();
     if (Player.isOpen()) return Player.back();
+    if (TV.LiveShell && TV.LiveShell.isOpen()) return TV.LiveShell.close();
     if (!route || route.name === 'home') return exit();
     pop();
   }
@@ -532,7 +534,7 @@
     window.addEventListener('online',function () { toast('Connected'); });
     boot();
   }
-  TV.App = { init:init, handleBack:back, toggleOptionsMenu:toggleOptionsMenu, toast:toast, ask:ask, sourceHint:sourceHint,
+  TV.App = { init:init, handleBack:back, showLauncher:launcher, toggleOptionsMenu:toggleOptionsMenu, toast:toast, ask:ask, sourceHint:sourceHint,
     onPlayerClosed:playbackClosed, inputEnter:function (input) {
       if (input.id === 'address') return submit();
       S.rememberQuery(input.value);

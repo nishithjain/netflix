@@ -5,6 +5,11 @@
 # package.json, package-lock.json, *.ps1 at project root
 # =============================================================================
 
+# --- Local TV deployment (personal address stays untracked) ---
+config/tv-config.json
+logs/
+.build/
+
 # --- Tizen build & package outputs ---
 .buildResult/
 .package/

@@ -10,6 +10,10 @@ After that call, Samsung TV shows the remote website as the page. The widget's J
 
 The Android NetMirror build removes the floating "Trending now" card, `.telemsg` / `.telegram-msg` banners, and similar overlays from inside the page (`enhancer.js`). That script is not part of the TV package and does not run after the handoff.
 
+## Phase 2 (experimental)
+
+Settings → **Live handoff (experimental)** → **Iframe shell (POC)** keeps the widget document loaded and shows the site in a fullscreen iframe (`js/live-shell.js`). This does **not** allow `enhancer.js` or DOM-based ad removal on cross-origin pages. See `docs/PHASE2_ARCHITECTURE.md` for feasibility of shell, DNS, and `allow-navigation` approaches.
+
 ## What was implemented
 
 `js/navigation-policy.js` runs only while the widget document is still loaded.

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>POC approved in-frame target</title>
+<body style="font-family:sans-serif;background:#0a2a0a;color:#efe;padding:2rem">
+<h1>In-frame navigation succeeded</h1>
+<p>This simulates same-site navigation inside the iframe shell.</p>
+<script>
+try {
+  parent.postMessage({ source: 'nmtv-poc', event: 'blocked-target-loaded', detail: {} }, '*');
+} catch (e) {}
+</script>
+</body>

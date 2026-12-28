@@ -30,6 +30,13 @@
     <header id="nm-tv-topbar"></header>
     <main id="main-viewport"></main>
   </div>
+  <section id="screen-live-shell" class="hidden" aria-label="NetMirror Live shell">
+    <iframe id="live-shell-frame" title="NetMirror Live" referrerpolicy="no-referrer"></iframe>
+    <div class="live-shell-bar">
+      <button type="button" id="btn-live-shell-back" class="btn glass" data-focusable data-action="live-shell-back">Back to launcher</button>
+      <span id="live-shell-status" class="live-shell-status" role="status"></span>
+    </div>
+  </section>
   <section id="screen-player" class="hidden" aria-label="Video player">
     <div id="player-video-host">
       <video id="html5-video" playsinline preload="metadata"></video>
@@ -96,6 +103,7 @@
 <script src="js/netmirror-client.js"></script>
 <script src="js/live-diagnostics.js"></script>
 <script src="js/navigation-policy.js"></script>
+<script src="js/live-shell.js"></script>
 <script src="js/verification-service.js"></script>
 <script src="js/authentication.js"></script>
 <script src="js/content-provider.js"></script>

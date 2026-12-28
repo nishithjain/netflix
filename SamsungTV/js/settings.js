@@ -5,7 +5,8 @@
     theme: [['default','Cinema'],['nothing','Nothing'],['oled','OLED']],
     playerFitMode: [['fit','Fit'],['fill','Fill']],
     quality: [['auto','Source default'],['high','Highest available'],['low','Lowest available']],
-    demoSource: [['local','Offline sample'],['original','Original sample links']]
+    demoSource: [['local','Offline sample'],['original','Original sample links']],
+    liveHandoffMode: [['replace','Full page'],['shell','Iframe shell (POC)']]
   };
   function apply() {
     var p = S.getPrefs();
@@ -37,6 +38,7 @@
       (TV.Start.mode === 'demo' ? row('sources','Change source') + row('catalog','Connect a catalog','HTTPS') +
       (S.feed() ? row('forget','Forget catalog address') : '') : '') +
       (TV.Start.site ? row('live-website','Website address', TV.VerificationService.getLiveEntryDisplay()) +
+      row('liveHandoffMode','Live handoff (experimental)') + row('liveShellSandbox','Iframe sandbox (POC)') +
       row('live','Open NetMirror Live') +
       (S.getLiveDiagnosticSession() ? row('live-diag','Last Live diagnostics','View report') : '') : '') +
       '<h2>Privacy</h2>' + row('clear-continue','Clear Continue watching') + row('clear-history','Clear history') +

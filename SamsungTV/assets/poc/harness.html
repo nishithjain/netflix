@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>NetMirror TV navigation POC</title>
+<style>
+  body { font-family: sans-serif; margin: 2rem; background: #111; color: #eee; }
+  button { display: block; margin: 1rem 0; padding: 1rem 1.5rem; font-size: 1.1rem; }
+</style>
+<h1>Controlled navigation POC</h1>
+<p>Use this page only in automated tests or the iframe shell POC. It does not load gambling sites.</p>
+<button type="button" id="btn-self">In-frame redirect (approved host)</button>
+<button type="button" id="btn-blocked">In-frame redirect (blocked test host)</button>
+<button type="button" id="btn-top">Break out to top (simulated ad redirect)</button>
+<button type="button" id="btn-popup">window.open popup</button>
+<button type="button" id="btn-overlay">Inject bottom overlay</button>
+<script>
+function post(event, detail) {
+  try {
+    parent.postMessage({ source: 'nmtv-poc', event: event, detail: detail || {} }, '*');
+  } catch (e) { /* standalone */ }
+}
+document.getElementById('btn-self').onclick = function () {
+  post('redirect-self', { target: 'blocked-target.html' });
+  location.href = 'blocked-target.html';
+};
+document.getElementById('btn-blocked').onclick = function () {
+  post('redirect-blocked-attempt', { target: 'https://1xbet.com/' });
+  location.href = 'https://1xbet.com/';
+};
+document.getElementById('btn-top').onclick = function () {
+  post('redirect-top-attempt', { target: 'https://example.com/blocked-top' });
+  try { window.top.location.href = 'https://example.com/blocked-top'; } catch (e) {
+    post('redirect-top-failed', { message: String(e) });
+  }
+};
+document.getElementById('btn-popup').onclick = function () {
+  post('popup-attempt', { target: 'https://example.com/popup' });
+  window.open('https://example.com/popup', '_blank');
+};
+document.getElementById('btn-overlay').onclick = function () {
+  post('overlay-injected', {});
+  var el = document.createElement('div');
+  el.id = 'poc-trending';
+  el.textContent = 'Trending now (POC overlay)';
+  el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;padding:24px;background:#c00;text-align:center;z-index:9';
+  document.body.appendChild(el);
+};
+post('harness-ready', {});
+</script>

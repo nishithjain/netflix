@@ -70,7 +70,16 @@ def validate(path):
         for name in files:
             p = PurePosixPath(name)
             require(not p.is_absolute() and ".." not in p.parts and "\\" not in name, "Unsafe path")
+            poc_html = len(p.parts) >= 2 and p.parts[0] == "assets" and p.parts[1] == "poc" and p.suffix.lower() == ".html"
+            private = (
+                "tv-config.json" in name.lower()
+                or name.lower().endswith((".p12", ".pfx", ".key", ".pem"))
+                or name.lower().endswith("profiles.xml")
+                or name.lower().startswith("logs/")
+            )
+            require(not private, "Private file " + name)
             require(name in {"index.html", "config.xml", "icon.png", "author-signature.xml", "signature1.xml"}
+                    or poc_html
                     or p.parts[0] in {"assets", "js", "css"} and p.suffix.lower() in
                     {".js", ".css", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".vtt", ".mp4", ".json", ".txt", ".ttf"},
                     "Non-runtime file " + name)

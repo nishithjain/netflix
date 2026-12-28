@@ -54,6 +54,10 @@ try {
                              'signal.jpg','harbor.jpg','flower.mp4','flower-360.mp4','flower.vtt')) {
             Copy-Item -LiteralPath (Join-Path $ProjectRoot "assets/$name") -Destination (Join-Path $stage 'assets')
         }
+        $pocDir = Join-Path $ProjectRoot 'assets/poc'
+        if (Test-Path -LiteralPath $pocDir -PathType Container) {
+            Copy-Item -LiteralPath $pocDir -Destination (Join-Path $stage 'assets/poc') -Recurse
+        }
     }
     # File-based runtimes can deny local XHR. Include inert data only, with no executable script.
     $embedded = @{}

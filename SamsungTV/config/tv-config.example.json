@@ -1,0 +1,28 @@
+{
+  "tv": {
+    "ip": "",
+    "port": 26101,
+    "name": "Samsung Smart TV",
+    "connectionTimeoutSeconds": 10,
+    "retryCount": 3,
+    "retryDelaySeconds": 3
+  },
+  "tizen": {
+    "sdkPath": "C:\\tizen-studio",
+    "securityProfile": "SamsungTVPhysical"
+  },
+  "deployment": {
+    "cleanBuild": true,
+    "build": true,
+    "sign": true,
+    "install": true,
+    "launch": true,
+    "collectLogs": false,
+    "verifyInstallation": true
+  },
+  "logging": {
+    "enabled": true,
+    "directory": "logs",
+    "retentionDays": 7
+  }
+}

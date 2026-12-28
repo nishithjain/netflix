@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- POC manifest only. Copy ideas into config.xml after Tizen TV validation. Do not ship this file as the production config. -->
+<widget xmlns:tizen="http://tizen.org/ns/widgets" xmlns="http://www.w3.org/ns/widgets" id="https://netmirror.tv/samsung" version="1.3.0-poc" viewmodes="maximized">
+    <access origin="*" subdomains="true"></access>
+    <tizen:allow-navigation>127.0.0.1</tizen:allow-navigation>
+    <tizen:allow-navigation>localhost</tizen:allow-navigation>
+    <tizen:allow-navigation>example.com</tizen:allow-navigation>
+    <tizen:allow-navigation>net77.cc</tizen:allow-navigation>
+    <tizen:allow-navigation>net11.cc</tizen:allow-navigation>
+    <tizen:application id="N8tMirr0r1.SamsungTVFixed" package="N8tMirr0r1" required_version="6.0"/>
+    <content src="index.html"/>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+    <tizen:profile name="tv-samsung"/>
+    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>
